@@ -2,7 +2,8 @@ import argparse
 import csv
 import os
 import shutil
-from collections import Counter
+import random
+from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -79,6 +80,25 @@ def load_real(split_dir: Path, boxes_csv_dir: Path) -> list[Sample]:
             )
     return samples
 
+def split_val(
+    samples: list[Sample], share: float = 0.2, min_bricks: int = 3, seed: int = 42
+) -> tuple[list[Sample], list[Sample]]:
+    """Teilt echte Trainingsfotos pro Stein in Training und Validierung."""
+    bricks = defaultdict(set)
+    for s in samples:
+        bricks[s.part].add(s.brick_id)
+
+    val_bricks = set()
+    for part, ids in sorted(bricks.items()):
+        ids = sorted(ids)
+        n = max(1, round(share * len(ids))) if len(ids) >= min_bricks else 0
+        chosen = random.Random(f"{seed}-{part}").sample(ids, n)
+        val_bricks.update((part, b) for b in chosen)
+
+    train = [s for s in samples if (s.part, s.brick_id) not in val_bricks]
+    val = [s for s in samples if (s.part, s.brick_id) in val_bricks]
+    return train, val
+
 
 def write_detect(root: Path, split: str, samples: list[Sample]) -> None:
     for s in samples:
@@ -116,11 +136,16 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
     renders = load_renders(render_dir)
     real_train = load_real(real_split / "train", boxes_dir)
     real_test = load_real(real_split / "test", boxes_dir)
-    print(f"{len(renders)} Renders, {len(real_train)} echte Trainingsfotos, {len(real_test)} echte Testfotos")
+    real_train, real_val = split_val(real_train)
+    print(
+        f"{len(renders)} Renders, {len(real_train)} echte Trainingsfotos, "
+        f"{len(real_val)} echte Validierungsfotos, {len(real_test)} echte Testfotos"
+    )
 
     a, b, c = out / "modell_a", out / "modell_b", out / "modell_c"
 
     jobs = [(s.image, a / "classify/train" / s.rel, s.box, crop_size) for s in real_train]
+    jobs += [(s.image, a / "classify/val" / s.rel, s.box, crop_size) for s in real_val]
     jobs += [(s.image, a / "classify/test" / s.rel, s.box, crop_size) for s in real_test]
     jobs += [(s.image, b / "classify/train" / s.rel, s.box, crop_size) for s in renders]
     print(f"Schneide {len(jobs)} Steine aus …")
@@ -131,6 +156,9 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
     for s in real_test:
         link(a / "classify/test" / s.rel, b / "classify/test" / s.rel)
         link(a / "classify/test" / s.rel, c / "classify/test" / s.rel)
+    for s in real_val:
+        link(a / "classify/val" / s.rel, b / "classify/val" / s.rel)
+        link(a / "classify/val" / s.rel, c / "classify/val" / s.rel)
     for s in renders:
         link(b / "classify/train" / s.rel, c / "classify/train" / s.rel)
     for s in real_train:
@@ -143,11 +171,12 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
         write_detect(model / "detect", "test", test)
         write_yaml(model / "detect")
         write_classify_labels(model / "classify/train", train)
+        write_classify_labels(model / "classify/val", real_val)
         write_classify_labels(model / "classify/test", test)
 
     rows = []
     for model, (train, test) in plan.items():
-        for split, samples in (("train", train), ("test", test)):
+        for split, samples in (("train", train), ("val", real_val), ("test", test)):
             parts = Counter(s.part for s in samples)
             rows.append({"modell": model.name, "split": split, "teile": len(parts), "bilder": len(samples),
                          "renders": sum(s.source == "render" for s in samples),
