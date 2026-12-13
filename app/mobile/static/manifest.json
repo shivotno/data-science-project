@@ -1,0 +1,9 @@
+{
+  "name": "Lego-Scanner",
+  "short_name": "Lego-Scanner",
+  "description": "Lego-Steine per Handy-Foto erkennen",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a"
+}
