@@ -13,7 +13,7 @@ from PIL import Image
 from lego_scanner.preprocessing.boxes import load_boxes
 
 LABEL_FIELDS = ["file", "part", "color", "source", "brick_id"]
-
+VIEWS = {"oben", "unten", "seite"}
 
 @dataclass
 class Sample:
@@ -189,6 +189,17 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
     for r in rows:
         print(f"  {r['modell']} {r['split']:5}: {r['bilder']:6} Bilder, {r['teile']} Teile")
 
+def filter_ansicht(samples: list[Sample], wanted_views: set[str]) -> list[Sample]:
+    """Filter eine Liste von Samples, nach im Parameter übergebenen Argumente(z.B. oben, unten)"""
+    for v in wanted_views:
+        if v not in VIEWS:
+            raise SystemExit(f"{v!r} ist keine gültige View. Nur 'oben', 'unten' oder 'seite'")
+
+    for s in samples:
+        if s.view not in VIEWS:
+            raise SystemExit(f"{s.view!r} ist keine gültige View. Bitte im Datensatz überprüfen: {s.rel}")
+
+    return [s for s in samples if (s.view) in wanted_views]
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ordner für Modell A, B und C bauen (siehe docs/PROJEKT.md).")
