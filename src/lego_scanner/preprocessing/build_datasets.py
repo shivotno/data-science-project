@@ -51,6 +51,20 @@ def _crop_job(args):
     crop(*args)
 
 
+# Spalte "lage" der Renders → Ansicht wie in den echten Fotos ("kopf" nur aus Testläufen)
+RENDER_LAGE = {"oben": "oben", "seite": "seite", "unten": "unten", "kopf": "unten"}
+
+
+def render_view(labels: Path, r: dict) -> str:
+    lage = r.get("lage") or ""
+    if lage not in RENDER_LAGE:
+        raise SystemExit(
+            f"{labels}: {r['file']} hat keine gültige Lage ({lage!r}). "
+            "Renders ohne Spalte 'lage' sind veraltet, bitte renders_v3_small verwenden."
+        )
+    return RENDER_LAGE[lage]
+
+
 def load_renders(render_dir: Path) -> list[Sample]:
     samples = []
     for labels in sorted(render_dir.glob("*/labels.csv")):
@@ -59,10 +73,11 @@ def load_renders(render_dir: Path) -> list[Sample]:
                 image = labels.parent / r["file"]
                 if not image.is_file():
                     continue
+                view = render_view(labels, r)
                 w, h = Image.open(image).size
                 box = (float(r["x_min"]) / w, float(r["y_min"]) / h, float(r["x_max"]) / w, float(r["y_max"]) / h)
                 samples.append(
-                    Sample(image, f"{r['part']}/{Path(r['file']).name}", r["part"], r["color"], "render", "", box, "")
+                    Sample(image, f"{r['part']}/{Path(r['file']).name}", r["part"], r["color"], "render", "", box, view)
                 )
     return samples
 
