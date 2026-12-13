@@ -138,6 +138,9 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
     real_train = load_real(real_split / "train", boxes_dir)
     real_test = load_real(real_split / "test", boxes_dir)
     real_train, real_val = split_val(real_train)
+    c_oben_unten_real = filter_ansicht(real_train, {"oben", "unten"})
+    c_seite_real = balance_views(c_seite_real, c_oben_unten_real)
+
     print(
         f"{len(renders)} Renders, {len(real_train)} echte Trainingsfotos, "
         f"{len(real_val)} echte Validierungsfotos, {len(real_test)} echte Testfotos"
@@ -200,6 +203,28 @@ def filter_ansicht(samples: list[Sample], wanted_views: set[str]) -> list[Sample
             raise SystemExit(f"{s.view!r} ist keine gültige View. Bitte im Datensatz überprüfen: {s.rel}")
 
     return [s for s in samples if (s.view) in wanted_views]
+
+def balance_views(c_seite: list[Sample], c_oben_unten: list[Sample], seed: int = 42) -> list[Sample]:
+    """C-Oben und C-Seite (Wichtig, in C_Seite sind auch die Oben und Unten drinne) an diesselbe Anzahl Trainingsfotos angleichen."""
+    anzahl_zielfotos = Counter(s.part for s in c_oben_unten)
+    c_seite_samples = defaultdict(list)
+
+    for sample in c_seite:
+        c_seite_samples[sample.part].append(sample)
+
+    ergebnis = []
+
+    for teil_nummer in anzahl_zielfotos:
+        teil_samples = c_seite_samples[teil_nummer]
+        oben_unten_fotos = sorted([s for s in teil_samples if (s.view == 'oben') or (s.view == 'unten')], key = lambda samples: samples.rel)
+        seiten_fotos =  [s for s in teil_samples if (s.view == 'seite')]
+        zielzahl = anzahl_zielfotos[teil_nummer]
+        freie_platze = zielzahl - len(seiten_fotos)
+        behaltene_fotos = random.Random(f"{seed}-{teil_nummer}").sample(oben_unten_fotos, freie_platze)
+        ergebnis.extend(seiten_fotos)
+        ergebnis.extend(behaltene_fotos)
+
+    return ergebnis
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ordner für Modell A, B und C bauen (siehe docs/PROJEKT.md).")
