@@ -138,8 +138,6 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
     real_train = load_real(real_split / "train", boxes_dir)
     real_test = load_real(real_split / "test", boxes_dir)
     real_train, real_val = split_val(real_train)
-    c_oben_unten_real = filter_ansicht(real_train, {"oben", "unten"})
-    c_seite_real = balance_views(c_seite_real, c_oben_unten_real)
 
     print(
         f"{len(renders)} Renders, {len(real_train)} echte Trainingsfotos, "
