@@ -19,7 +19,7 @@ from lego_scanner.paths import DATA_DIR, PROJECT_ROOT
 BASE_MODEL = "yolo26s-cls.pt"
 RUNS_DIR = PROJECT_ROOT / "runs" / "classify"
 
-# Gemeinsame Einstellungen für A, B und C. Nur in Absprache mit der Gruppe ändern.
+# Gemeinsame Einstellungen für aller Modelle. Nur in Absprache mit der Gruppe ändern.
 SETTINGS = {
     "imgsz": 224,
     "epochs": 30,
@@ -40,9 +40,9 @@ def train(modell: str, data: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Modell A, B oder C trainieren.")
+    parser = argparse.ArgumentParser(description="Modell A, B, C, C-Oben oder C-Seite trainieren.")
     parser.add_argument(
-        "--modell", choices=["a", "b", "c"], required=True, help="welcher Datensatz (a, b oder c)"
+        "--modell", choices=["a", "b", "c", "c_oben", "c_seite"], required=True, help="welches Modell?"
     )
     args = parser.parse_args()
     data = DATA_DIR / "datasets" / f"modell_{args.modell}" / "classify"
