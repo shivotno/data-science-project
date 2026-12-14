@@ -8,7 +8,8 @@ from PIL import Image, ImageDraw, ImageOps
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 LABELS_FILE = "labels.csv"
-LABEL_FIELDS = ["file", "part", "color", "brick_id", "view"]
+LABEL_FIELDS = ["file", "part", "color", "brick_id", "view", "kamera"]
+KAMERAS = ["senkrecht", "schraeg"]  # Kamera von oben oder schräg; leer = noch nicht gelabelt
 VIEWS = ["oben", "seite", "unten", "andere"]
 UNCLEAR = "_unklar"
 
@@ -173,15 +174,32 @@ def _free_path(dst: Path) -> Path:
     return candidate
 
 
+def _upgrade_header(labels: Path) -> None:
+    """Ältere labels.csv (ohne neue Spalten wie kamera) erst auf LABEL_FIELDS umschreiben,
+    sonst landen angehängte Zeilen in den falschen Spalten."""
+    if not labels.exists():
+        return
+    with labels.open(newline="") as f:
+        reader = csv.DictReader(f)
+        if reader.fieldnames == LABEL_FIELDS:
+            return
+        rows = list(reader)
+    with labels.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=LABEL_FIELDS, restval="", extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def assign(photo: Path, part: str, color: str, sorted_dir: Path, brick_id: str = "", view: str = "") -> Move:
     dst = _free_path(sorted_dir / part / photo.name)
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(photo, dst)
 
     labels = sorted_dir / LABELS_FILE
+    _upgrade_header(labels)
     new_file = not labels.exists()
     with labels.open("a", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=LABEL_FIELDS)
+        writer = csv.DictWriter(f, fieldnames=LABEL_FIELDS, restval="")
         if new_file:
             writer.writeheader()
         writer.writerow({

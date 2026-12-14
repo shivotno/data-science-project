@@ -25,6 +25,7 @@ class Sample:
     brick_id: str
     box: tuple[float, float, float, float]
     view: str
+    kamera: str = ""  # senkrecht / schraeg, leer = unbekannt
 
 
 def link(src: Path, dst: Path) -> None:
@@ -77,7 +78,8 @@ def load_renders(render_dir: Path) -> list[Sample]:
                 w, h = Image.open(image).size
                 box = (float(r["x_min"]) / w, float(r["y_min"]) / h, float(r["x_max"]) / w, float(r["y_max"]) / h)
                 samples.append(
-                    Sample(image, f"{r['part']}/{Path(r['file']).name}", r["part"], r["color"], "render", "", box, view)
+                    Sample(image, f"{r['part']}/{Path(r['file']).name}", r["part"], r["color"], "render", "", box, view,
+                           r.get("kamera") or "")
                 )
     return samples
 
@@ -92,7 +94,7 @@ def load_real(split_dir: Path, boxes_csv_dir: Path) -> list[Sample]:
                 raise SystemExit(f"Keine Box für {r['file']}. Erst im Tool 'Boxen markieren' prüfen.")
             samples.append(
                 Sample(split_dir / r["file"], r["file"], r["part"], r["color"], "real", r["brick_id"],
-                       (b.x_min, b.y_min, b.x_max, b.y_max), r["view"])
+                       (b.x_min, b.y_min, b.x_max, b.y_max), r["view"], r.get("kamera") or "")
             )
     return samples
 
