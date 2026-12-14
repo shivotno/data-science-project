@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="grund">#17181c</color>
+    <style name="Dunkel" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/grund</item>
+        <item name="android:statusBarColor">@color/grund</item>
+        <item name="android:navigationBarColor">@color/grund</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

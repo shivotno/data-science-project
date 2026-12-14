@@ -18,3 +18,26 @@ models/
 
 # Testläufe
 runs/
+# Rendering: Ausgaben und Texturen bleiben lokal
+src/lego_scanner/rendering/renders*/
+src/lego_scanner/rendering/renders*.zip
+src/lego_scanner/rendering/scripts/lego/
+
+# Lego-Label-App: Build, Signierschlüssel, erzeugte Dateien, Caches
+tools/lego-label/build/
+tools/lego-label/*.apk
+tools/lego-label/*.idsig
+*.jks
+tools/lego-label/app/assets/web/teile/
+tools/lego-label/app/assets/web/vorgabe.js
+tools/lego-label/test/aus/
+tools/lego-label/werkzeug/kamera/cache/
+tools/lego-label/werkzeug/_vorschau-roh/
+tools/lego-label/werkzeug/alle-teile.tsv
+tools/lego-label/werkzeug/boxnetz/daten/
+tools/lego-label/werkzeug/boxnetz/.venv*/
+node_modules/
+
+# Freigabe-Link mit Schreibrecht – nie committen
+.sciebo-link
+*.log

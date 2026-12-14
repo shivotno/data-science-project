@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ein 2x2-Stein von vorn in einer Bounding-Box mit Eckgriffen. Adaptive Icon: Fläche 108, Motiv in der sicheren Mitte. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M41,40h10v7h-10zM57,40h10v7h-10z" android:fillColor="#e0382a" />
+    <path android:pathData="M36,47h36v23h-36z" android:fillColor="#e0382a" />
+    <path android:pathData="M31,34h46v41h-46z" android:strokeColor="#7ee08a" android:strokeWidth="2.5" />
+    <path android:pathData="M28,31h6v6h-6zM74,31h6v6h-6zM28,72h6v6h-6zM74,72h6v6h-6z" android:fillColor="#7ee08a" />
+</vector>

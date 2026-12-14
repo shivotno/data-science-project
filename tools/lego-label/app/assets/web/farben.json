@@ -1,0 +1,117 @@
+[
+{
+"id": "white",
+"hex": "#F4F4F4",
+"trans": false
+},
+{
+"id": "black",
+"hex": "#1B2A34",
+"trans": false
+},
+{
+"id": "red",
+"hex": "#C91A09",
+"trans": false
+},
+{
+"id": "blue",
+"hex": "#0055BF",
+"trans": false
+},
+{
+"id": "yellow",
+"hex": "#F2CD37",
+"trans": false
+},
+{
+"id": "green",
+"hex": "#237841",
+"trans": false
+},
+{
+"id": "bright_green",
+"hex": "#4B9F4A",
+"trans": false
+},
+{
+"id": "orange",
+"hex": "#FE8A18",
+"trans": false
+},
+{
+"id": "light_bluish_gray",
+"hex": "#A0A5A9",
+"trans": false
+},
+{
+"id": "dark_bluish_gray",
+"hex": "#6C6E68",
+"trans": false
+},
+{
+"id": "tan",
+"hex": "#E4CD9E",
+"trans": false
+},
+{
+"id": "reddish_brown",
+"hex": "#582A12",
+"trans": false
+},
+{
+"id": "dark_blue",
+"hex": "#0A3463",
+"trans": false
+},
+{
+"id": "lime",
+"hex": "#BBE90B",
+"trans": false
+},
+{
+"id": "medium_azure",
+"hex": "#36AEBF",
+"trans": false
+},
+{
+"id": "dark_red",
+"hex": "#720E0F",
+"trans": false
+},
+{
+"id": "transparent_clear",
+"hex": "#FCFCFC",
+"trans": true
+},
+{
+"id": "transparent_light_blue",
+"hex": "#AEEFEC",
+"trans": true
+},
+{
+"id": "transparent_blue",
+"hex": "#0020A0",
+"trans": true
+},
+{
+"id": "transparent_red",
+"hex": "#C91A09",
+"trans": true
+},
+{
+"id": "transparent_yellow",
+"hex": "#F5CD2F",
+"trans": true
+},
+{
+"id": "transparent_green",
+"hex": "#84B68D",
+"trans": true
+},
+{
+"id": "transparent_orange",
+"hex": "#F08F1C",
+"trans": true
+}
+]

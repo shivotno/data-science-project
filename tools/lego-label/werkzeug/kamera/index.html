@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kamera labeln</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+  body { margin: 0; background: #1b1b1f; color: #eee; display: flex; flex-direction: column; height: 100vh; }
+  header { display: flex; gap: 1rem; align-items: center; padding: .5rem 1rem; background: #26262b; }
+  header .info { flex: 1; }
+  header label { font-size: .9rem; }
+  #fortschritt { height: 4px; background: #333; }
+  #fortschritt div { height: 100%; background: #7c6cf0; width: 0; transition: width .2s; }
+  main { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: .5rem; }
+  img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+  .knoepfe { display: flex; gap: 1rem; justify-content: center; padding: 1rem; background: #26262b; }
+  button { font-size: 1.4rem; padding: .8rem 2.5rem; border-radius: 10px; border: 2px solid #555; background: #333; color: #eee; cursor: pointer; }
+  button.an { border-color: #7c6cf0; background: #4a3fa8; }
+  button.klein { font-size: 1rem; padding: .6rem 1rem; }
+  kbd { font-size: .75rem; opacity: .6; margin-left: .4rem; }
+  #status { font-size: .85rem; opacity: .8; }
+  #status.fehler { color: #ff7b7b; opacity: 1; }
+  .fertig { font-size: 1.5rem; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="info" id="info">Lade Liste …</div>
+  <label><input type="checkbox" id="nurOffen" checked> nur ohne Kamera</label>
+  <span id="status"></span>
+</header>
+<div id="fortschritt"><div></div></div>
+<main id="buehne"></main>
+<div class="knoepfe">
+  <button class="klein" id="zurueck">← zurück</button>
+  <button id="senkrecht">senkrecht <kbd>1</kbd></button>
+  <button id="schraeg">schräg <kbd>2</kbd></button>
+  <button class="klein" id="weiter">weiter →</button>
+</div>
+<script>
+let fotos = [], i = 0;
+const $ = (id) => document.getElementById(id);
+const nurOffen = () => $('nurOffen').checked;
+
+async function laden() {
+  const r = await fetch('/api/liste');
+  const d = await r.json();
+  if (!r.ok) { $('info').textContent = 'Fehler: ' + d.fehler; return; }
+  fotos = d;
+  i = 0;
+  if (nurOffen()) springe(1, true);
+  zeigen();
+}
+
+// nächstes (richtung 1) bzw. vorheriges (-1) Foto, bei „nur ohne Kamera“ nur unbeschriftete
+function springe(richtung, abHier = false) {
+  let j = abHier ? i : i + richtung;
+  while (j >= 0 && j < fotos.length && nurOffen() && fotos[j].kamera) j += richtung;
+  if (j >= 0 && j <= fotos.length) i = Math.min(j, fotos.length);
+}
+
+function zeigen() {
+  const fertig = fotos.filter((f) => f.kamera).length;
+  $('fortschritt').firstElementChild.style.width = (fotos.length ? 100 * fertig / fotos.length : 0) + '%';
+  const f = fotos[i];
+  if (!f) {
+    $('buehne').innerHTML = '<div class="fertig">Alles gelabelt 🎉<br><small>' + fertig + ' von ' + fotos.length + ' Fotos</small></div>';
+    $('info').textContent = `${fertig}/${fotos.length} gelabelt`;
+    ['senkrecht', 'schraeg'].forEach((k) => $(k).classList.remove('an'));
+    return;
+  }
+  $('buehne').innerHTML = '';
+  const img = new Image();
+  img.src = '/bild/' + encodeURI(f.file);
+  img.alt = f.file;
+  $('buehne').append(img);
+  // die nächsten paar vorladen
+  for (let k = 1; k <= 3; k++) if (fotos[i + k]) new Image().src = '/bild/' + encodeURI(fotos[i + k].file);
+  $('info').textContent = `${i + 1}/${fotos.length} · Teil ${f.part} · ${f.color} · Ansicht ${f.view} · ${f.file} · ${fertig} gelabelt`;
+  ['senkrecht', 'schraeg'].forEach((k) => $(k).classList.toggle('an', f.kamera === k));
+}
+
+async function setzen(wert) {
+  const f = fotos[i];
+  if (!f) return;
+  f.kamera = wert;
+  zeigen();
+  const r = await fetch('/api/setzen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: f.file, kamera: wert }) });
+  if (!r.ok) { $('status').textContent = 'Fehler beim Merken'; $('status').className = 'fehler'; return; }
+  setTimeout(() => { springe(1); zeigen(); }, 150);
+}
+
+async function status() {
+  try {
+    const s = await (await fetch('/api/status')).json();
+    $('status').className = s.fehler ? 'fehler' : '';
+    $('status').textContent = s.fehler ? '⚠ ' + s.fehler + ' (versucht es weiter)'
+      : s.offen || s.schreibt ? `speichert … (${s.offen} offen)` : s.geschrieben ? '✓ in Sciebo gespeichert' : '';
+    window.offen = s.offen;
+  } catch { $('status').textContent = '⚠ Programm läuft nicht mehr'; $('status').className = 'fehler'; }
+}
+
+$('senkrecht').onclick = () => setzen('senkrecht');
+$('schraeg').onclick = () => setzen('schraeg');
+$('weiter').onclick = () => { springe(1); zeigen(); };
+$('zurueck').onclick = () => { i = Math.max(0, i - 1); zeigen(); };  // zurück immer eins, auch gelabelte
+$('nurOffen').onchange = () => { if (nurOffen()) springe(1, true); zeigen(); };
+document.addEventListener('keydown', (e) => {
+  if (e.key === '1') setzen('senkrecht');
+  else if (e.key === '2') setzen('schraeg');
+  else if (e.key === 'ArrowRight') $('weiter').click();
+  else if (e.key === 'ArrowLeft') $('zurueck').click();
+});
+window.addEventListener('beforeunload', (e) => { if (window.offen) e.preventDefault(); });
+setInterval(status, 1500);
+laden();
+</script>
+</body>
+</html>

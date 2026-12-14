@@ -36,13 +36,15 @@ data-science-project/
 ├── src/
 │   └── lego_scanner/            
 │       ├── database/            # CSVs einlesen, DuckDB aufbauen, Abfragen
-│       ├── rendering/           # Blender-/bpy-Skripte für synthetische Bilder
+│       ├── rendering/           # Blender-/bpy-Skripte für synthetische Bilder (README dort)
 │       ├── preprocessing/       # Bilder aufbereiten, Augmentierung, Datensplits
 │       ├── training/            # PyTorch-Datasets, Modell, Trainingsschleife
 │       ├── inference/           # Erkennung aus Kamerabild oder Upload
 │       ├── inventory/           # Erkannte Steine zu einem Inventar zusammenführen
 │       └── matching/            # Gewichteter Set-Abgleich und Bauvorschläge
-└── app/                         # Streamlit-Oberfläche
+├── app/                         # Streamlit-Oberfläche
+└── tools/
+    └── lego-label/              # Android-App: echte Fotos aufnehmen + labeln, Upload nach Sciebo
 ```
 
 Die `.gitkeep`-Dateien sorgen nur dafür, dass die leeren Ordner im Repo erhalten bleiben.

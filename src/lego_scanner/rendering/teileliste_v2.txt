@@ -1,0 +1,87 @@
+# Teileliste v2 (2026-11-11): Top 80 von brickarchitect.com/parts/most-common (Current, 2021-2025)
+# plus die Teile aus den echten Fotos, die dort fehlen (3002, 6215). 4073 aus den Fotos = 6141.
+# 2026-11-17: 2412, 3040, 3062, 3068, 3069, 3070 heißen jetzt wie in Rebrickable mit b (gerendert war schon immer die b-Variante).
+# 4032 heißt 4032a: Rebrickable führt alle aktuellen Sets unter 4032a (4492 Sets, 1980-2026), 4032b ist dort abgelöst (42 Sets, bis 2021). Gerendert ist LDraw 4032b, Unterschied nur im Achsloch.
+# Format: Ordnername (Rebrickable-Nummer, wie in den Fotos) | LDraw-Datei | LDraw-Beschreibung
+3023 | 3023b | Plate 1 x 2
+6141 | 6141 | Plate 1 x 1 Round
+98138 | 98138 | Tile 1 x 1 Round with Groove
+3024 | 3024 | Plate 1 x 1
+3069b | 3069b | Tile 1 x 2 with Groove
+3710 | 3710 | Plate 1 x 4
+25269 | 25269 | Tile 1 x 1 Corner Round
+3020 | 3020 | Plate 2 x 4
+3005 | 3005 | Brick 1 x 1
+54200 | 54200 | Slope Brick 31 1 x 1 x 0.667
+3070b | 3070b | Tile 1 x 1 with Groove
+3022 | 3022 | Plate 2 x 2
+3004 | 3004 | Brick 1 x 2
+15573 | 15573 | Plate 1 x 2 with Groove with 1 Centre Stud, without Understud
+11477 | 11477 | Slope Brick Curved 2 x 1
+2431 | 2431 | Tile 1 x 4 with Groove
+3623 | 3623 | Plate 1 x 3
+3021 | 3021 | Plate 2 x 3
+3666 | 3666 | Plate 1 x 6
+85984 | 85984 | Slope Brick 31 1 x 2 x 0.667
+15068 | 15068 | Slope Brick Curved 2 x 2 x 0.667
+3010 | 3010 | Brick 1 x 4
+3068b | 3068b | Tile 2 x 2 with Groove
+3003 | 3003 | Brick 2 x 2
+3795 | 3795 | Plate 2 x 6
+3062b | 3062b | Brick 1 x 1 Round with Hollow Stud
+35480 | 35480 | Plate 1 x 2 with Round Ends and 2 Open Studs
+87079 | 87079 | Tile 2 x 4
+4032a | 4032b | Plate 2 x 2 Round with Reduced Axlehole
+2420 | 2420 | Plate 2 x 2 Corner
+87580 | 87580 | Plate 2 x 2 with Groove with 1 Centre Stud
+85861 | 85861 | Plate 1 x 1 Round with Open Stud
+3001 | 3001 | Brick 2 x 4
+63864 | 63864 | Tile 1 x 3
+6636 | 6636 | Tile 1 x 6
+24866 | 24866 | Plate 1 x 1 with 5 Petals
+59900 | 59900 | Cone 1 x 1 with Stop
+87087 | 87087 | Brick 1 x 1 with Stud on 1 Side
+3622 | 3622 | Brick 1 x 3
+3460 | 3460 | Plate 1 x 8
+33909 | 33909 | Plate 2 x 2 with 2 Studs on One Edge
+2412b | 2412b | Tile 1 x 2 Grille with Groove
+11211 | 11211 | Brick 1 x 2 with Two Studs on One Side
+99780 | 99780 | Bracket 1 x 2 - 1 x 2 Up
+3040b | 3040b | Slope Brick 45 2 x 1
+99207 | 99207 | Bracket 1 x 2 - 2 x 2 Up
+15712 | 15712 | Tile 1 x 1 with Clip (Thick C-Clip)
+41740 | 41740 | Plate 1 x 4 with Two Studs and Groove
+24246 | 24246 | Tile 1 x 1 with Rounded End
+3034 | 3034 | Plate 2 x 8
+3941 | 3941 | Brick 2 x 2 Round without Reinforcement
+32607 | 32607 | Plate 1 x 1 Round with 3 Leaves
+3009 | 3009 | Brick 1 x 6
+27925 | 27925 | Tile 2 x 2 Corner Round
+20482 | 20482 | Tile 1 x 1 Round with Pin and Pin Hole
+99563 | 99563 | =Tile 1 x 2 Chamfered with 2 Top Indentations
+4304 | 4304 | Plate 2 x 2 x 0.667 with Two Studs On Side and Two Raised with Partial Closed Understud
+22885 | 22885 | Brick 1 x 2 x 1.667 with Studs on 1 Side
+4070 | 4070 | Brick 1 x 1 with Headlight
+4162 | 4162 | Tile 1 x 8
+26601 | 26601 | Plate 2 x 2 without Corner
+32952 | 32952 | Brick 1 x 1 x 1.667 with Studs on 1 Side
+26603 | 26603 | Tile 2 x 3
+6091 | 6091 | Brick 2 x 1 x 1.333 with Curved Top
+49307 | 49307 | Brick 1 x 1 x 0.667 with Curved Top
+2357 | 2357 | Brick 2 x 2 Corner
+44728 | 44728 | Bracket 1 x 2 - 2 x 2 Down
+3039 | 3039 | Slope Brick 45 2 x 2
+18674 | 18674 | Plate 2 x 2 Round with 1 Centre Stud
+32028 | 32028 | Plate 1 x 2 with Door Rail
+29119 | 29119 | Slope Brick Curved 2 x 1 with Cutout Right
+29120 | 29120 | Slope Brick Curved 2 x 1 with Cutout Left
+3665 | 3665b | Slope Brick 45 2 x 1 Inverted with Inner Stopper Ring
+93273 | 93273 | Slope Brick Curved 4 x 1 Double
+2654 | 2654a | Dish 2 x 2 with Rim
+99781 | 99781 | Bracket 1 x 2 - 1 x 2 Down
+3660 | 3660b | Slope Brick 45 2 x 2 Inverted with Flat Bottom Pin with Inner Stopper Ring
+24201 | 24201 | Slope Brick Curved 2 x 1 Inverted
+14769 | 14769 | Tile 2 x 2 Round with Round Underside Stud
+35787 | 35787 | Tile 2 x 2 Triangular
+3002 | 3002 | Brick 2 x 3
+6215 | 6215 | Brick 2 x 3 with Curved Top
