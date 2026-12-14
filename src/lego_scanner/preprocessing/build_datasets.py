@@ -60,7 +60,7 @@ def render_view(labels: Path, r: dict) -> str:
     if lage not in RENDER_LAGE:
         raise SystemExit(
             f"{labels}: {r['file']} hat keine gültige Lage ({lage!r}). "
-            "Renders ohne Spalte 'lage' sind veraltet, bitte renders_v3_small verwenden."
+            "Renders ohne Spalte 'lage' sind veraltet, bitte renders_v4_small verwenden."
         )
     return RENDER_LAGE[lage]
 
