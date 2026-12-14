@@ -1,4 +1,4 @@
-"""Selbsttest für split.py (--test-fest).
+"""Selbsttest für split.py (--test-fest, Spalte kamera).
 
 Start im Projektordner:
     uv run python tests/split_selbsttest.py
@@ -39,8 +39,9 @@ def write_sorted(d: Path, rows: list[dict], ohne_bild: set[str] = frozenset()) -
         if r["file"] not in ohne_bild:
             (d / r["file"]).parent.mkdir(parents=True, exist_ok=True)
             (d / r["file"]).write_bytes(b"x")
+    names = FIELDS + (["kamera"] if any("kamera" in r for r in rows) else [])
     with (d / "labels.csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=names, extrasaction="ignore", restval="")
         w.writeheader()
         w.writerows(rows)
 
@@ -50,8 +51,16 @@ def files(d: Path) -> set[str]:
         return {r["file"] for r in csv.DictReader(f)}
 
 
-def row(part: str, brick: str, n: int, view: str = "oben") -> dict:
-    return {"file": f"{part}/{brick}_{n}.jpg", "part": part, "color": "red", "brick_id": brick, "view": view}
+def kamera(d: Path) -> dict[str, str]:
+    with (d / "labels.csv").open(newline="") as f:
+        return {r["file"]: r.get("kamera") for r in csv.DictReader(f)}
+
+
+def row(part: str, brick: str, n: int, view: str = "oben", kam: str | None = None) -> dict:
+    r = {"file": f"{part}/{brick}_{n}.jpg", "part": part, "color": "red", "brick_id": brick, "view": view}
+    if kam is not None:
+        r["kamera"] = kam
+    return r
 
 
 def check(name: str, ok: bool, out: str = "") -> None:
@@ -87,7 +96,7 @@ def kuenstlich(work: Path) -> None:
     check("alte Trainingsfotos bleiben im Training", alt_train <= train, out)
     check("neue Steine landen im Training",
           all(f"{p}/IMG_NEU_{p}_{i}_1.jpg" in train for p in ("3001", "3002") for i in range(6)), out)
-    check("neues Foto eines Teststeins wird aussortiert (kein Leakage)",
+    check("neues senkrechtes Foto eines Teststeins wird aussortiert",
           f"{tpart}/{tbrick}_3.jpg" not in train | test, out)
 
     write_sorted(work / "sorted", neu + [row("3001", "IMG_LEER", 1, "")])
@@ -101,8 +110,8 @@ def kuenstlich(work: Path) -> None:
 
     write_sorted(work / "sorted", [r for r in neu if r["file"] != tfile])
     code, out = split(work, "--sorted", "sorted", "--out", "split_t", "--previous", "split_alt", "--test-fest")
-    check("Testfoto fehlt -> Abbruch, nichts geschrieben",
-          code != 0 and "statt" in out and not any((work / "split_t").rglob("*.jpg")), out)
+    check("altes Testfoto fehlt -> Abbruch, nichts geschrieben",
+          code != 0 and "alte Testfotos" in out and not any((work / "split_t").rglob("*.jpg")), out)
 
     umbenannt = [dict(r, part="9999", file=r["file"].replace(f"{tpart}/", "9999/"))
                  if r["brick_id"] == tbrick else r for r in neu]
@@ -119,6 +128,28 @@ def kuenstlich(work: Path) -> None:
     code, out = split(work, "--sorted", "fehlt", "sorted", "--out", "split_y1", "split_y2",
                       "--previous", "split_alt", "--test-fest")
     check("fehlender sorted-Ordner wird übersprungen", code == 0 and "Übersprungen" in out, out)
+
+    print("\nTeil 1b: Kamera-Experiment (senkrecht/schraeg)")
+    # alte Fotos ohne Angabe, dazu: schräges + senkrechtes Foto eines Teststeins, neuer schräger Stein
+    kam = neu[:-1] + [row(tpart, tbrick, 4, "oben", "schraeg"), row(tpart, tbrick, 5, "oben", "senkrecht"),
+                      row("3001", "IMG_SCHRAEG", 1, "oben", "schraeg")]
+    write_sorted(work / "sorted", kam)
+    code, out = split(work, "--sorted", "sorted", "--out", "split_k", "--previous", "split_alt", "--test-fest")
+    ktest = files(work / "split_k" / "test") if code == 0 else set()
+    ktrain = files(work / "split_k" / "train") if code == 0 else set()
+    check("schräges Foto eines Teststeins kommt in den Test", f"{tpart}/{tbrick}_4.jpg" in ktest, out)
+    check("alter Test bleibt komplett drin (Test = alt + schräg)",
+          ktest == alt_test | {f"{tpart}/{tbrick}_4.jpg"}, out)
+    check("senkrechtes neues Foto eines Teststeins wird aussortiert", f"{tpart}/{tbrick}_5.jpg" not in ktest | ktrain, out)
+    check("neuer schräger Stein landet im Training", "3001/IMG_SCHRAEG_1.jpg" in ktrain, out)
+    werte = kamera(work / "split_k" / "train") | kamera(work / "split_k" / "test") if code == 0 else {}
+    check("Spalte kamera wird mitgeschrieben, leere Werte = senkrecht",
+          werte.get(f"{tpart}/{tbrick}_4.jpg") == "schraeg" and werte.get(sorted(alt_train)[0]) == "senkrecht", out)
+
+    write_sorted(work / "sorted", kam + [row("3001", "IMG_UMLAUT", 1, "oben", "schräg")])
+    code, out = split(work, "--sorted", "sorted", "--out", "split_u", "--previous", "split_alt", "--test-fest")
+    check("ungültige Kamera (schräg mit ä) -> Abbruch",
+          code != 0 and "Kamera" in out and not (work / "split_u").exists(), out)
 
 
 def echt(work: Path) -> None:
