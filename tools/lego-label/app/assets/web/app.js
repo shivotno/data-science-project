@@ -971,12 +971,14 @@
 
   // ---------------------------------------------------------------- Testdaten auswählen
   // Jeder neue Stein (alle seine Fotos zusammen, sonst sähe das Modell denselben Stein im Training) kommt nach
-  // train oder test. Nicht zufällig: gewählt wird, was die Test-Anteile von Teil, Farbe, Ansicht, Kamera und
-  // Hintergrund näher an TEST_ANTEIL bringt – gezählt über alles, was schon in der Freigabe liegt.
+  // train oder test. Fest zuerst: jeder Stein (Teil + Farbe) muss in train UND test vorkommen, danach auch jede
+  // Kamera pro Stein (train vor test). Erst wenn das erfüllt ist, entscheidet der Ausgleich: gewählt wird, was die
+  // Test-Anteile von Teil, Farbe, Ansicht, Kamera und Hintergrund näher an TEST_ANTEIL bringt – gezählt über alles,
+  // was schon in der Freigabe liegt.
   const TEST_ANTEIL = 0.3;   // wie split.py
   const MERKMALE = ['part', 'color', 'view', 'kamera', 'hintergrund'];
   function zaehleSplit(texte) {
-    const z = new Map(), steineProTeil = new Map();
+    const z = new Map(), abdeckung = new Map();
     for (const sp of ['train', 'test']) {
       const zeilen = (texte[sp] || '').split(/\r?\n/).filter((x) => x.trim());
       if (!zeilen.length) continue;
@@ -984,11 +986,16 @@
       for (const zeile of zeilen.slice(1)) {
         const r = Object.fromEntries(kopf.map((k, i) => [k, zeile.split(',')[i] || '']));
         for (const m of MERKMALE) if (r[m]) zaehl(z, `${m}=${r[m]}`, sp, 1);
-        if (!steineProTeil.has(r.part)) steineProTeil.set(r.part, { train: new Set(), test: new Set() });
-        steineProTeil.get(r.part)[sp].add(r.brick_id);
+        for (const k of abdeckSchluessel(r.part, r.color, r.kamera)) merke(abdeckung, k, sp, r.brick_id);
       }
     }
-    return { z, steineProTeil };
+    return { z, abdeckung };
+  }
+  // Stufen der Pflicht-Abdeckung: erst Stein (Teil+Farbe), dann Stein+Kamera
+  const abdeckSchluessel = (teil, farbe, kamera) => [`${teil}|${farbe}`, ...(kamera ? [`${teil}|${farbe}|${kamera}`] : [])];
+  function merke(a, k, sp, id) {
+    if (!a.has(k)) a.set(k, { train: new Set(), test: new Set() });
+    a.get(k)[sp].add(id);
   }
   function zaehl(z, k, sp, n) {
     if (!z.has(k)) z.set(k, { train: 0, test: 0 });
@@ -1003,7 +1010,7 @@
     return m;
   }
   function teileSplitZu(steine, stand, bg) {
-    const { z, steineProTeil } = stand;
+    const { z, abdeckung } = stand;
     for (const s of steine) {
       const m = merkmaleVon(s, bg);
       const kosten = (sp) => {
@@ -1015,12 +1022,18 @@
         }
         return summe;
       };
-      const teil = steineProTeil.get(s.teil) || { train: new Set(), test: new Set() };
-      // Jedes Teil braucht zuerst Trainingssteine; dann entscheidet, was die Anteile besser ausgleicht
-      s.split = teil.train.size === 0 ? 'train' : kosten('test') < kosten('train') ? 'test' : 'train';
+      const kamera = (s.fotos.find((f) => f.kamera) || {}).kamera || '';
+      const stufen = abdeckSchluessel(s.teil, s.farbe, kamera);
+      // Erste fehlende Pflicht entscheidet (train vor test); ist alles abgedeckt, der Anteils-Ausgleich
+      let pflicht = null;
+      for (const k of stufen) {
+        const a = abdeckung.get(k);
+        if (!a || !a.train.size) { pflicht = 'train'; break; }
+        if (!a.test.size) { pflicht = 'test'; break; }
+      }
+      s.split = pflicht || (kosten('test') < kosten('train') ? 'test' : 'train');
       for (const [k, n] of m) zaehl(z, k, s.split, n);
-      teil[s.split].add(s.id);
-      steineProTeil.set(s.teil, teil);
+      for (const k of stufen) merke(abdeckung, k, s.split, s.id);
     }
   }
   const leseWartend = new Map();
