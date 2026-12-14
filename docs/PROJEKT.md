@@ -83,6 +83,13 @@ Wer nur `real_small` hat (ohne den großen Ordner `data/real`):
 mv data/real_small/split data/real_small/split_alt
 uv run python -m lego_scanner.preprocessing.split --sorted data/real_small/sorted --out data/real_small/split --previous data/real_small/split_alt
 ```
+
+**Testset festhalten** (für den Vergleich C-oben/C-seite): mit `--test-fest` bleibt der Test aus `--previous` genau gleich (124 Fotos), alle neuen Steine kommen ins Training. Neue Fotos von Steinen, die schon im Test liegen, werden aussortiert (sonst Leakage). Das Skript prüft vor dem Schreiben, dass jedes Foto eine Ansicht (oben/seite/unten) hat, alle Bilder da sind und der Test gleich groß bleibt, und bricht sonst ab.
+
+```bash
+mv data/real_small/split data/real_small/split_alt
+uv run python -m lego_scanner.preprocessing.split --sorted data/real_small/sorted --out data/real_small/split --previous data/real_small/split_alt --test-fest
+```
  
 **Datensätze A/B/C bauen** (ca. 1 Minute; einen vorhandenen Ordner `data/datasets` vorher umbenennen oder löschen):
  
