@@ -986,14 +986,14 @@
       for (const zeile of zeilen.slice(1)) {
         const r = Object.fromEntries(kopf.map((k, i) => [k, zeile.split(',')[i] || '']));
         for (const m of MERKMALE) if (r[m]) zaehl(z, `${m}=${r[m]}`, sp, 1);
-        for (const k of abdeckSchluessel(r.part, r.color, r.kamera)) merke(abdeckung, k, sp, r.brick_id);
+        for (const k of abdeckSchluessel(r.part, r.color, r.kamera)) merkeAbdeckung(abdeckung, k, sp, r.brick_id);
       }
     }
     return { z, abdeckung };
   }
   // Stufen der Pflicht-Abdeckung: erst Stein (Teil+Farbe), dann Stein+Kamera
   const abdeckSchluessel = (teil, farbe, kamera) => [`${teil}|${farbe}`, ...(kamera ? [`${teil}|${farbe}|${kamera}`] : [])];
-  function merke(a, k, sp, id) {
+  function merkeAbdeckung(a, k, sp, id) {
     if (!a.has(k)) a.set(k, { train: new Set(), test: new Set() });
     a.get(k)[sp].add(id);
   }
@@ -1033,7 +1033,7 @@
       }
       s.split = pflicht || (kosten('test') < kosten('train') ? 'test' : 'train');
       for (const [k, n] of m) zaehl(z, k, s.split, n);
-      for (const k of stufen) merke(abdeckung, k, s.split, s.id);
+      for (const k of stufen) merkeAbdeckung(abdeckung, k, s.split, s.id);
     }
   }
   const leseWartend = new Map();
