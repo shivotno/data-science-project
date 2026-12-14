@@ -62,9 +62,9 @@ def macro_recall(matrix):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Modell A, B, C, C-Oben, C-Seite")
+    parser = argparse.ArgumentParser(description="Modell A, B, C, C-senkrecht, C-schräg")
     parser.add_argument(
-        "--modell", choices=["a", "b", "c", "c_oben", "c_seite"], required=True, help="Welches Modell?"
+        "--modell", choices=["a", "b", "c", "c_senkrecht", "c_schraeg"], required=True, help="Welches Modell?"
     )
     parser.add_argument(
         "--gewichte", required=True, type=Path, help="Pfad zur last.pt oder best.pt Datei"

@@ -12,8 +12,11 @@ from PIL import Image
 
 from lego_scanner.preprocessing.boxes import load_boxes
 
-LABEL_FIELDS = ["file", "part", "color", "source", "brick_id"]
-VIEWS = {"oben", "unten", "seite"}
+LABEL_FIELDS = ["file", "part", "color", "source", "brick_id", "kamera"]
+KAMERAS = {"senkrecht", "schraeg"}
+# Renders ohne Spalte "kamera": ab dieser cam_elevation (Grad) gilt "senkrecht", darunter "schraeg"
+KAMERA_SCHWELLE = 75.0
+
 
 @dataclass
 class Sample:
@@ -25,6 +28,7 @@ class Sample:
     brick_id: str
     box: tuple[float, float, float, float]
     view: str
+    kamera: str
 
 
 def link(src: Path, dst: Path) -> None:
@@ -51,9 +55,19 @@ def _crop_job(args):
     crop(*args)
 
 
+def render_kamera(r: dict) -> str:
+    """Kamerawinkel eines Renders: Spalte "kamera", sonst aus cam_elevation abgeleitet."""
+    if r.get("kamera"):
+        return r["kamera"]
+    return "senkrecht" if float(r["cam_elevation"]) >= KAMERA_SCHWELLE else "schraeg"
+
+
 def load_renders(render_dir: Path) -> list[Sample]:
+    labels_files = sorted(render_dir.glob("*/labels.csv"))
+    if not labels_files:
+        raise SystemExit(f"Keine labels.csv in {render_dir}/<teil>/ gefunden. Pfad zu den Renders prüfen.")
     samples = []
-    for labels in sorted(render_dir.glob("*/labels.csv")):
+    for labels in labels_files:
         with labels.open(newline="") as f:
             for r in csv.DictReader(f):
                 image = labels.parent / r["file"]
@@ -62,7 +76,8 @@ def load_renders(render_dir: Path) -> list[Sample]:
                 w, h = Image.open(image).size
                 box = (float(r["x_min"]) / w, float(r["y_min"]) / h, float(r["x_max"]) / w, float(r["y_max"]) / h)
                 samples.append(
-                    Sample(image, f"{r['part']}/{Path(r['file']).name}", r["part"], r["color"], "render", "", box, "")
+                    Sample(image, f"{r['part']}/{Path(r['file']).name}", r["part"], r["color"], "render", "", box,
+                           r.get("lage", ""), render_kamera(r))
                 )
     return samples
 
@@ -77,9 +92,10 @@ def load_real(split_dir: Path, boxes_csv_dir: Path) -> list[Sample]:
                 raise SystemExit(f"Keine Box für {r['file']}. Erst im Tool 'Boxen markieren' prüfen.")
             samples.append(
                 Sample(split_dir / r["file"], r["file"], r["part"], r["color"], "real", r["brick_id"],
-                       (b.x_min, b.y_min, b.x_max, b.y_max), r["view"])
+                       (b.x_min, b.y_min, b.x_max, b.y_max), r["view"], r.get("kamera") or "senkrecht")
             )
     return samples
+
 
 def split_val(
     samples: list[Sample], share: float = 0.2, min_bricks: int = 3, seed: int = 42
@@ -127,7 +143,45 @@ def write_classify_labels(split_dir: Path, samples: list[Sample]) -> None:
         writer = csv.DictWriter(f, fieldnames=LABEL_FIELDS)
         writer.writeheader()
         for s in samples:
-            writer.writerow({"file": s.rel, "part": s.part, "color": s.color, "source": s.source, "brick_id": s.brick_id})
+            writer.writerow({"file": s.rel, "part": s.part, "color": s.color, "source": s.source,
+                             "brick_id": s.brick_id, "kamera": s.kamera})
+
+
+def filter_kamera(samples: list[Sample], wanted: set[str]) -> list[Sample]:
+    """Behält nur Samples, deren Kamerawinkel in `wanted` liegt."""
+    for k in wanted:
+        if k not in KAMERAS:
+            raise SystemExit(f"{k!r} ist kein gültiger Kamerawert. Erlaubt: {sorted(KAMERAS)}")
+    for s in samples:
+        if s.kamera not in KAMERAS:
+            raise SystemExit(f"{s.kamera!r} ist kein gültiger Kamerawert. Bitte im Datensatz prüfen: {s.rel}")
+    return [s for s in samples if s.kamera in wanted]
+
+
+def balance_kamera(
+    alle: list[Sample], nur_senkrecht: list[Sample], anteil_schraeg: float = 0.5, seed: int = 42
+) -> list[Sample]:
+    """Bringt `alle` pro Teil und Quelle auf dieselbe Bildzahl wie `nur_senkrecht`.
+
+    Höchstens `anteil_schraeg` der Bilder sind schräg, der Rest wird zufällig mit
+    senkrechten Bildern aufgefüllt. Pro Teil und Quelle, damit das Verhältnis
+    Renders zu echten Fotos in beiden Varianten gleich bleibt.
+    """
+    ziel = Counter((s.part, s.source) for s in nur_senkrecht)
+    gruppen = defaultdict(list)
+    for s in alle:
+        gruppen[(s.part, s.source)].append(s)
+
+    ergebnis = []
+    for (part, source), anzahl in sorted(ziel.items()):
+        gruppe = sorted(gruppen[(part, source)], key=lambda s: s.rel)
+        schraeg = [s for s in gruppe if s.kamera == "schraeg"]
+        senkrecht = [s for s in gruppe if s.kamera == "senkrecht"]
+        rng = random.Random(f"{seed}-{part}-{source}")
+        n_schraeg = min(len(schraeg), round(anteil_schraeg * anzahl))
+        ergebnis += rng.sample(schraeg, n_schraeg)
+        ergebnis += rng.sample(senkrecht, anzahl - n_schraeg)
+    return ergebnis
 
 
 def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_size: int) -> None:
@@ -138,13 +192,24 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
     real_train = load_real(real_split / "train", boxes_dir)
     real_test = load_real(real_split / "test", boxes_dir)
     real_train, real_val = split_val(real_train)
+    train_alle = renders + real_train
+    train_senkrecht = filter_kamera(train_alle, {"senkrecht"})
+    train_schraeg = balance_kamera(train_alle, train_senkrecht)
 
     print(
         f"{len(renders)} Renders, {len(real_train)} echte Trainingsfotos, "
         f"{len(real_val)} echte Validierungsfotos, {len(real_test)} echte Testfotos"
     )
 
+    for name, samples in (("alle", train_alle), ("c_senkrecht", train_senkrecht), ("c_schraeg", train_schraeg)):
+        k = Counter((s.source, s.kamera) for s in samples)
+        print(
+            f"  Kamera {name:11}: {len(samples):6} Bilder | Renders {k['render', 'senkrecht']} senkrecht / "
+            f"{k['render', 'schraeg']} schräg | echt {k['real', 'senkrecht']} senkrecht / {k['real', 'schraeg']} schräg"
+        )
+
     a, b, c = out / "modell_a", out / "modell_b", out / "modell_c"
+    c_senk, c_schr = out / "modell_c_senkrecht", out / "modell_c_schraeg"
 
     jobs = [(s.image, a / "classify/train" / s.rel, s.box, crop_size) for s in real_train]
     jobs += [(s.image, a / "classify/val" / s.rel, s.box, crop_size) for s in real_val]
@@ -156,18 +221,28 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
             if i % 5000 == 0 or i == len(jobs):
                 print(f"  {i}/{len(jobs)}", flush=True)
     for s in real_test:
-        link(a / "classify/test" / s.rel, b / "classify/test" / s.rel)
-        link(a / "classify/test" / s.rel, c / "classify/test" / s.rel)
+        for model in (b, c, c_senk, c_schr):
+            link(a / "classify/test" / s.rel, model / "classify/test" / s.rel)
     for s in real_val:
-        link(a / "classify/val" / s.rel, b / "classify/val" / s.rel)
-        link(a / "classify/val" / s.rel, c / "classify/val" / s.rel)
-    for s in renders:
-        link(b / "classify/train" / s.rel, c / "classify/train" / s.rel)
-    for s in real_train:
-        link(a / "classify/train" / s.rel, c / "classify/train" / s.rel)
+        for model in (b, c, c_senk, c_schr):
+            link(a / "classify/val" / s.rel, model / "classify/val" / s.rel)
+
+    def train_crop(s: Sample) -> Path:
+        """Fertiger Ausschnitt eines Trainingsbilds: Renders liegen in B, echte Fotos in A."""
+        return (b if s.source == "render" else a) / "classify/train" / s.rel
+
+    for model, samples in ((c, train_alle), (c_senk, train_senkrecht), (c_schr, train_schraeg)):
+        for s in samples:
+            link(train_crop(s), model / "classify/train" / s.rel)
 
     print("Lege Detektor-Datensätze an …")
-    plan = {a: (real_train, real_test), b: (renders, real_test), c: (renders + real_train, real_test)}
+    plan = {
+        a: (real_train, real_test),
+        b: (renders, real_test),
+        c: (train_alle, real_test),
+        c_senk: (train_senkrecht, real_test),
+        c_schr: (train_schraeg, real_test),
+    }
     for model, (train, test) in plan.items():
         write_detect(model / "detect", "train", train)
         write_detect(model / "detect", "test", test)
@@ -190,42 +265,9 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
     for r in rows:
         print(f"  {r['modell']} {r['split']:5}: {r['bilder']:6} Bilder, {r['teile']} Teile")
 
-def filter_ansicht(samples: list[Sample], wanted_views: set[str]) -> list[Sample]:
-    """Filter eine Liste von Samples, nach im Parameter übergebenen Argumente(z.B. oben, unten)"""
-    for v in wanted_views:
-        if v not in VIEWS:
-            raise SystemExit(f"{v!r} ist keine gültige View. Nur 'oben', 'unten' oder 'seite'")
-
-    for s in samples:
-        if s.view not in VIEWS:
-            raise SystemExit(f"{s.view!r} ist keine gültige View. Bitte im Datensatz überprüfen: {s.rel}")
-
-    return [s for s in samples if (s.view) in wanted_views]
-
-def balance_views(c_seite: list[Sample], c_oben_unten: list[Sample], seed: int = 42) -> list[Sample]:
-    """C-Oben und C-Seite (Wichtig, in C_Seite sind auch die Oben und Unten drinne) an diesselbe Anzahl Trainingsfotos angleichen."""
-    anzahl_zielfotos = Counter(s.part for s in c_oben_unten)
-    c_seite_samples = defaultdict(list)
-
-    for sample in c_seite:
-        c_seite_samples[sample.part].append(sample)
-
-    ergebnis = []
-
-    for teil_nummer in anzahl_zielfotos:
-        teil_samples = c_seite_samples[teil_nummer]
-        oben_unten_fotos = sorted([s for s in teil_samples if (s.view == 'oben') or (s.view == 'unten')], key = lambda samples: samples.rel)
-        seiten_fotos =  [s for s in teil_samples if (s.view == 'seite')]
-        zielzahl = anzahl_zielfotos[teil_nummer]
-        freie_platze = zielzahl - len(seiten_fotos)
-        behaltene_fotos = random.Random(f"{seed}-{teil_nummer}").sample(oben_unten_fotos, freie_platze)
-        ergebnis.extend(seiten_fotos)
-        ergebnis.extend(behaltene_fotos)
-
-    return ergebnis
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ordner für Modell A, B und C bauen (siehe docs/PROJEKT.md).")
+    parser = argparse.ArgumentParser(description="Ordner für Modell A, B, C, C-senkrecht und C-schräg bauen (siehe docs/PROJEKT.md).")
     parser.add_argument("--renders", type=Path, default=Path("data/renders_small"), help="komprimierte Renders")
     parser.add_argument("--real", type=Path, default=Path("data/real_small/split"), help="echte Fotos, train/test")
     parser.add_argument("--boxes", type=Path, default=Path("data/real_small/sorted"), help="Ordner mit boxes.csv")

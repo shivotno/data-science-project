@@ -40,9 +40,9 @@ def train(modell: str, data: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Modell A, B, C, C-Oben oder C-Seite trainieren.")
+    parser = argparse.ArgumentParser(description="Modell A, B, C, C-senkrecht oder C-schräg trainieren.")
     parser.add_argument(
-        "--modell", choices=["a", "b", "c", "c_oben", "c_seite"], required=True, help="welches Modell?"
+        "--modell", choices=["a", "b", "c", "c_senkrecht", "c_schraeg"], required=True, help="welches Modell?"
     )
     args = parser.parse_args()
     data = DATA_DIR / "datasets" / f"modell_{args.modell}" / "classify"
