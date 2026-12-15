@@ -93,6 +93,14 @@ uv run python -m lego_scanner.preprocessing.build_datasets
 - Gleiche Bilder werden per Hardlink geteilt und belegen kaum zusätzlichen Platz.
 - Den Ordner `data/datasets` nicht in die Cloud hochladen. Jede Person baut ihn selbst, weil in `data.yaml` lokale Pfade stehen.
 - Der Klassifikator nutzt `classify/val` automatisch zur Validierung. Der Detektor (`detect/data.yaml`) zeigt mit `val` noch auf test.
+
+**Zwei Modelle vergleichen (McNemar-Test)** (getrennt nach senkrecht/schräg; Eingabe sind die `vorhersagen.csv` aus `evaluate.py`, zuerst Modell A, dann Modell B):
+
+```bash
+uv run python -m lego_scanner.training.mcnemar pfad/zu/modell_a/vorhersagen.csv pfad/zu/modell_b/vorhersagen.csv
+```
+
+Ausgabe pro Kamerawinkel: Top-1 beider Modelle, b (nur A richtig), c (nur B richtig) und der p-Wert des exakten McNemar-Tests. Unter 0,05 ist der Unterschied signifikant. Die Namen in der Ausgabe sind standardmäßig C-senkrecht (A) und C-schraeg (B), änderbar mit `--name-a` und `--name-b`.
  
 **Code:**
  
@@ -106,6 +114,7 @@ uv run python -m lego_scanner.preprocessing.build_datasets
 | `app/sortier_tool.py` | Oberfläche Sortieren |
 | `app/pages/Boxen_markieren.py` | Oberfläche Boxen |
 | `app/vorschaubilder.csv` | Pro Teil ein von Hand gewähltes Render, das den Stein von oben zeigt (Beispielbild im Tool, falls es kein eigenes Foto „oben“ gibt) |
+| `src/lego_scanner/training/mcnemar.py` | McNemar-Test: zwei Modelle Bild für Bild vergleichen, getrennt nach Kamerawinkel |
  
 ## Einsatz von KI
  
