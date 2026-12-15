@@ -3,7 +3,7 @@
 Alle drei Modelle nutzen dieselben Einstellungen (``SETTINGS``), damit sich
 nur die Trainingsdaten unterscheiden und der Vergleich fair bleibt.
 
-Für die Bewertung ``last.pt`` verwenden, nicht ``best.pt``.
+Für die Bewertung ``best.pt`` verwenden, nicht ``last.pt``.
 
 Start:
     uv run python -m lego_scanner.training.train --modell a
@@ -31,12 +31,12 @@ SETTINGS = {
 
 
 def train(modell: str, data: Path):
-    """Trainiert den Klassifikator und gibt den Pfad zu last.pt zurück."""
+    """Trainiert den Klassifikator und gibt den Pfad zu best.pt zurück."""
     model = YOLO(BASE_MODEL)
     model.train(
         data=str(data), project=str(RUNS_DIR), name=f"modell_{modell}", **SETTINGS
     )
-    return Path(model.trainer.save_dir) / "weights" / "last.pt"
+    return Path(model.trainer.save_dir) / "weights" / "best.pt"
 
 
 def main():
