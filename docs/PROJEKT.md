@@ -12,7 +12,7 @@
 6. **Boxen:** Für jedes Foto wurde automatisch eine Box vorgeschlagen (ohne Schatten) und dann von Hand geprüft oder korrigiert. Alle 400 sind geprüft.
 7. **Komprimiert:** Fotos von 3024 px auf 1600 px, 1 GB → 157 MB (Gruppenfotos 51 MB → 8,5 MB).
 8. **Renders:** 82 Teile × 300 Bilder = 24 600 Renders, JPEG 1024 px, ca. 600 MB. Alle 17 Teile der echten Fotos sind enthalten. (Ein erster Render-Satz mit 50 Teilen × 1000 Bildern wurde ersetzt.)
-9. **Datensätze für den Vergleich:**
+9. **Datensätze für den Vergleich** (Stand 07.12., aktueller Datenstand unter 10.):
  
    | Modell | Training | Validierung | Test | Teile zur Auswahl | Zufallstreffer |
    |---|---|---|---|---|---|
@@ -21,16 +21,38 @@
    | C | Renders + echte Fotos (24 822) | dieselben 54 | dieselben 124 | 82 | ca. 1,2 % |
  
    C ist das Modell mit allen Steinen. B und C wählen aus deutlich mehr Teilen als A, die Aufgabe ist für sie also schwerer.
+10. **Kamerawinkel-Experiment** (Issue #26, Präsentation 17.12.):
+    - Frage: Lohnt es sich für die App, mit schrägen Aufnahmen zu trainieren? Wie viel verliert ein Modell nur mit senkrechten Aufnahmen auf schrägen Fotos, und kostet schräges Training etwas auf senkrechten Fotos?
+    - Neue Spalte **`kamera`** mit `senkrecht` / `schraeg` (klein, ohne Umlaut). Echte Fotos: von Hand gesetzt; Fotos ohne Eintrag gelten als `senkrecht`. Renders: ab `cam_elevation` 75° `senkrecht`, darunter `schraeg` (fehlt die Spalte, wird der Wert daraus abgeleitet). Andere Werte führen zu einem Fehler.
+    - `oben` / `seite` / `unten` beschreibt dagegen die **Lage des Steins** (echte Fotos: Spalte `view`, Renders: Spalte `lage`), nicht den Kamerawinkel.
+    - Datenstand 15.12.: 804 sortierte Fotos (475 senkrecht, 329 schräg), Split 444 train / 282 test (128 senkrecht, 154 schräg), daraus val 96 Fotos mit allen 17 Teilen. Schräge und senkrechte Fotos stammen nie vom selben Stein. Renders: 82 Teile × 740 = 60 680 (17 007 senkrecht, 43 673 schräg).
+    - Zwei Varianten von C mit gleich vielen Trainingsbildern, damit nur der Kamerawinkel verglichen wird und nicht die Datenmenge:
+
+      | Modell | Training | Validierung | Test |
+      |---|---|---|---|
+      | C-senkrecht | nur senkrechte Aufnahmen: 17 007 Renders + 233 echte Fotos | 96 echte Fotos | 282 echte Fotos |
+      | C-schraeg | gleich viele Bilder pro Teil und Quelle (Render/echt), davon höchstens 50 % schräg: 8 500 + 8 507 Renders, 138 + 95 echte Fotos | dieselben 96 | dieselben 282 |
+
+    - Bewertet wird `best.pt` (beste Epoche auf val). `evaluate.py` gibt Top-1/Top-5 zusätzlich getrennt nach Kamera aus und speichert pro Testbild die Vorhersage in `vorhersagen.csv` (Grundlage für den McNemar-Test).
+    - Ergebnis auf dem Testset (`best.pt`, senkrecht/schräg = Top-1 auf diesen Fotos):
+
+      | Modell | senkrecht (128) | schräg (154) | Top-1 Accuracy | Top-5 Accuracy |
+      |---|---|---|---|---|
+      | C-senkrecht | 74,2 % | 47,4 % | 59,6 % | 91,8 % |
+      | C-schraeg | 82,0 % | 92,9 % | 87,9 % | 99,6 % |
+      | C, alle Daten (61 028) | 85,2 % | 95,5 % | 90,8 % | 99,6 % |
+
+      C mit allen Daten gehört nicht zum Vergleich (mehr Bilder), es ist der Stand für die App.
  
 ## Ordner (`data/`, nicht in Git)
  
 ```
 data/
-├── renders_small/<teil>/        Renders als JPEG + labels.csv (Box, Farbe, Kamera …)
+├── renders_small/<teil>/        Renders als JPEG + labels.csv (Box, Farbe, Lage, kamera, cam_elevation …)
 ├── real/sorted/<teil>/          sortierte Originalfotos, labels.csv, boxes.csv (nur zum Sortieren nötig)
 ├── real/split/{train,test}/     Split der Originalfotos
 ├── real_small/                  dasselbe auf 1600 px (sorted inkl. boxes.csv, split, gruppen)
-└── datasets/modell_{a,b,c}/
+└── datasets/modell_{a,b,c,c_senkrecht,c_schraeg}/
     ├── detect/                  Stufe 1: images/, labels/ (YOLO-Format), data.yaml
     └── classify/                Stufe 2: {train,val,test}/<teil>/ ausgeschnittene Steine (224 px)
 ```
@@ -61,6 +83,7 @@ Danach öffnet sich http://localhost:8501.
   3. Das Teil anklicken. Die Kacheln zeigen jedes Teil von oben und, falls vorhanden, von der Seite.
   - Neue Teile und Farben kann man über die aufklappbaren Felder anlegen. „Rückgängig“ legt den letzten Stein zurück.
   - Das Ergebnis landet in `data/real/sorted/<teil>/` und in `labels.csv`.
+  - Die Spalte `kamera` setzt das Tool noch nicht. Neue Fotos stehen danach ohne Eintrag in `labels.csv` und gelten als `senkrecht`. Schräge Fotos müssen in `labels.csv` von Hand auf `schraeg` gesetzt werden.
 - **Seite „Boxen markieren“:** Die Box-Vorschläge seitenweise prüfen. Passt alles, „Alle passen“ klicken. Passt eine Box nicht, „Korrigieren“ klicken und mit der Maus ein Rechteck ziehen. Gespeichert wird in `data/real/sorted/boxes.csv`, relativ zur Bildgröße, also auch gültig für die verkleinerten Fotos.
  
 **Komprimieren** (legt immer einen neuen Ordner an, die Originale bleiben; fertige Bilder werden übersprungen):
@@ -84,7 +107,7 @@ mv data/real_small/split data/real_small/split_alt
 uv run python -m lego_scanner.preprocessing.split --sorted data/real_small/sorted --out data/real_small/split --previous data/real_small/split_alt
 ```
  
-**Datensätze A/B/C bauen** (ca. 1 Minute; einen vorhandenen Ordner `data/datasets` vorher umbenennen oder löschen):
+**Datensätze bauen** (A, B, C, C-senkrecht, C-schraeg; dauert mit allen Renders einige Minuten; einen vorhandenen Ordner `data/datasets` vorher umbenennen oder löschen):
  
 ```bash
 uv run python -m lego_scanner.preprocessing.build_datasets
@@ -93,6 +116,26 @@ uv run python -m lego_scanner.preprocessing.build_datasets
 - Gleiche Bilder werden per Hardlink geteilt und belegen kaum zusätzlichen Platz.
 - Den Ordner `data/datasets` nicht in die Cloud hochladen. Jede Person baut ihn selbst, weil in `data.yaml` lokale Pfade stehen.
 - Der Klassifikator nutzt `classify/val` automatisch zur Validierung. Der Detektor (`detect/data.yaml`) zeigt mit `val` noch auf test.
+- Am Anfang stehen die Bildzahlen pro Kamera für C, C-senkrecht und C-schraeg. C-senkrecht und C-schraeg müssen gleich viele Bilder haben.
+- `--renders` muss auf den Ordner zeigen, in dem die Teile-Ordner liegen. Findet das Skript dort keine `labels.csv`, bricht es ab.
+ 
+**Trainieren** (`--modell a|b|c|c_senkrecht|c_schraeg`, liest aus `data/datasets/modell_<x>/classify`, Ergebnis in `runs/classify/modell_<x>`):
+ 
+```bash
+uv run python -m lego_scanner.training.train --modell c_schraeg
+```
+ 
+Existiert der Run-Ordner schon, legt Ultralytics `modell_<x>2` an. Alten Ordner vorher umbenennen.
+ 
+**Auswerten** (auf dem Testset, mit `best.pt`):
+ 
+```bash
+uv run python -m lego_scanner.training.evaluate --modell c_schraeg --gewichte runs/classify/modell_c_schraeg/weights/best.pt
+```
+ 
+- Ausgabe: Zahl der Testbilder, Top-1, Top-5, Macro-Recall, dazu Top-1/Top-5 getrennt nach `senkrecht` und `schraeg`.
+- In `runs/classify/modell_<x>_test/` liegen die Konfusionsmatrix und `vorhersagen.csv` (eine Zeile pro Testbild: `file, part, kamera, vorhersage, top1_richtig, top5_richtig`). Beide Modelle werden auf denselben Bildern getestet, die Dateien lassen sich also über `file` zusammenführen (McNemar-Test).
+- Das Skript prüft, ob die selbst gezählte Top-1 mit der von Ultralytics übereinstimmt, und bricht sonst ab.
  
 **Code:**
  
@@ -102,7 +145,9 @@ uv run python -m lego_scanner.preprocessing.build_datasets
 | `src/lego_scanner/preprocessing/boxes.py` | Box-Vorschlag (Farbe, Helligkeit und Kanten gegenüber dem weißen Papier, ohne Schatten) und `boxes.csv` |
 | `src/lego_scanner/preprocessing/compress.py` | Komprimieren |
 | `src/lego_scanner/preprocessing/split.py` | Train/Test-Split pro Stein |
-| `src/lego_scanner/preprocessing/build_datasets.py` | Ordner für Modell A/B/C, inkl. Validierungssatz pro Stein (`split_val`) |
+| `src/lego_scanner/preprocessing/build_datasets.py` | Ordner für Modell A/B/C, C-senkrecht und C-schraeg, inkl. Validierungssatz pro Stein (`split_val`), Filter und Angleichen nach Kamera (`filter_kamera`, `balance_kamera`) |
+| `src/lego_scanner/training/train.py` | Training des Klassifikators, gemeinsame Einstellungen `SETTINGS` (nur in Absprache ändern) |
+| `src/lego_scanner/training/evaluate.py` | Auswertung auf dem Testset, nach Kamera getrennt, `vorhersagen.csv` |
 | `app/sortier_tool.py` | Oberfläche Sortieren |
 | `app/pages/Boxen_markieren.py` | Oberfläche Boxen |
 | `app/vorschaubilder.csv` | Pro Teil ein von Hand gewähltes Render, das den Stein von oben zeigt (Beispielbild im Tool, falls es kein eigenes Foto „oben“ gibt) |
@@ -113,15 +158,15 @@ Wir haben **Claude** (Anthropic, Modell Opus 5.5) über Claude Code in der Claud
  
 **Wofür:**
 - **Beratung:** Modellwahl und Vergleich der YOLO-Varianten, Kompression, Aufbau des fairen A/B/C-Vergleichs (Split pro Stein, gemeinsamer Testdatensatz), Validierungssatz
-- **Code:** Sortier-Tool, Box-Seite mit automatischen Vorschlägen, Kompressions-, Split- und Datensatz-Skripte, Angleichung der Farb- und Teilenamen, Funktion `split_val` für den Validierungssatz.
-- **Prüfen:** Daten gezählt und abgeglichen (z. B. Teile und Farben in Fotos vs. Renders, Ansichten pro Stein), Box-Vorschläge an allen Fotos angesehen, alles erst an Kopien getestet.
+- **Code:** Sortier-Tool, Box-Seite mit automatischen Vorschlägen, Kompressions-, Split- und Datensatz-Skripte, Angleichung der Farb- und Teilenamen, Funktion `split_val` für den Validierungssatz. Beim Kamerawinkel-Experiment: Einbau von `filter_kamera` / `balance_kamera` in `build_datasets`, Teile von `vorhersagen()` in `evaluate.py`.
+- **Prüfen:** Daten gezählt und abgeglichen (z. B. Teile und Farben in Fotos vs. Renders, Ansichten pro Stein, Kamerawerte und Boxen der neuen Fotos und Renders), Box-Vorschläge an allen Fotos angesehen, alles erst an Kopien getestet.
  
 **Warum:** Damit wir die Werkzeuge rund um die Daten schnell bauen konnten und mehr Zeit für Datenerhebung und Auswertung bleibt.
  
 **Was von uns kam:**
 - alle Fotos, die Renders und alle Zuordnungen (Teil, Farbe, Ansicht)
 - die Prüfung bzw. Korrektur aller Boxen
-- die inhaltlichen Entscheidungen: Testumgebung, Teilenummern, Vergleich A/B/C, Regeln für den Validierungssatz
+- die inhaltlichen Entscheidungen: Testumgebung, Teilenummern, Vergleich A/B/C, Regeln für den Validierungssatz, Umstellung von Seitenlage auf Kamerawinkel, Spalte `kamera` und 75°-Grenze, Bewertung mit `best.pt`
  
 **Wie geprüft:** Jede Änderung wurde an Testkopien ausprobiert, bevor sie auf unsere Daten angewendet wurde. Die Ergebnisse (Boxen, Ausschnitte, Zählungen) haben wir stichprobenartig angesehen.
  
