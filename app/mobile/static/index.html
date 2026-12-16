@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Lego-Scanner</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom)) 14px;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badge.ok {
+      color: #86efac;
+      border-color: #166534;
+    }
+
+    .badge.warn {
+      color: #fde68a;
+      border-color: #92400e;
+    }
+
+    .icon-btn {
+      min-width: 48px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:active {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-small {
+      min-height: 42px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      width: auto;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent);
+    }
+
+    .hint-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-size: 0.9rem;
+    }
+
+    .error-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      font-size: 0.92rem;
+    }
+
+    .preview-wrap {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px solid var(--border);
+      margin-top: 12px;
+    }
+
+    .preview-wrap img,
+    video#cameraVideo {
+      display: block;
+      width: 100%;
+      max-height: 320px;
+      object-fit: contain;
+      background: #020617;
+    }
+
+    .spinner-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .top1-part {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .top1-name {
+      color: var(--muted);
+      font-size: 0.96rem;
+      margin-top: 2px;
+    }
+
+    .conf-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-top: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .top-list {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .top-item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .top-item-name {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    details {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+    }
+
+    .details-grid {
+      margin-top: 10px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .crop-thumb {
+      width: 96px;
+      height: 96px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      background: #020617;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="title-wrap">
+        <h1>Lego-Scanner</h1>
+        <div id="modelBadge" class="badge">Lade Modelle …</div>
+      </div>
+      <button id="toggleSettingsBtn" class="icon-btn" type="button" aria-label="Einstellungen">⚙️</button>
+    </header>
+
+    <section id="noModelHint" class="hint-box hidden"></section>
+
+    <section id="settingsPanel" class="card hidden">
+      <div class="field">
+        <label for="modelSelect">Modell</label>
+        <div class="row">
+          <select id="modelSelect"></select>
+          <button id="refreshModelsBtn" class="btn btn-secondary btn-small" type="button">↻</button>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <label for="autoCropToggle">Stein automatisch zuschneiden</label>
+        <input id="autoCropToggle" type="checkbox" checked />
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="actions">
+        <button id="cameraBtn" class="btn btn-primary" type="button">📷 Foto aufnehmen</button>
+        <button id="galleryBtn" class="btn btn-secondary" type="button">🖼️ Aus Galerie / Datei</button>
+        <button id="liveCameraBtn" class="btn btn-secondary hidden" type="button">🎥 Live-Kamera</button>
+      </div>
+
+      <input id="cameraInput" class="hidden" type="file" accept="image/*" capture="environment" />
+      <input id="galleryInput" class="hidden" type="file" accept="image/*" />
+
+      <div id="liveCameraBox" class="hidden" style="margin-top: 12px;">
+        <div class="preview-wrap" style="margin-top: 0;">
+          <video id="cameraVideo" playsinline autoplay muted></video>
+        </div>
+        <div class="row" style="margin-top: 10px;">
+          <button id="captureFrameBtn" class="btn btn-primary" type="button">Jetzt scannen</button>
+          <button id="closeCameraBtn" class="btn btn-secondary btn-small" type="button">Schließen</button>
+        </div>
+      </div>
+
+      <div id="previewWrap" class="preview-wrap hidden">
+        <img id="previewImg" alt="Vorschau des aufgenommenen Lego-Steins" />
+        <div id="loadingOverlay" class="spinner-overlay hidden">
+          <div class="spinner"></div>
+          <span>Erkennung läuft …</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="errorBox" class="error-box hidden"></section>
+
+    <section id="resultCard" class="card hidden">
+      <div id="top1Part" class="top1-part"></div>
+      <div id="top1Name" class="top1-name"></div>
+
+      <div class="conf-line">
+        <span>Konfidenz</span>
+        <span id="top1Conf"></span>
+      </div>
+      <div class="bar-track">
+        <div id="top1Bar" class="bar-fill"></div>
+      </div>
+
+      <div id="topList" class="top-list"></div>
+
+      <details>
+        <summary>Details &amp; Ausschnitt</summary>
+        <div class="details-grid">
+          <img id="cropThumb" class="crop-thumb hidden" alt="Zugeschnittener Ausschnitt" />
+          <div>
+            <div id="detailModel"></div>
+            <div id="detailTime"></div>
+            <div id="detailCrop"></div>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const modelBadge = document.getElementById("modelBadge");
+    const noModelHint = document.getElementById("noModelHint");
+    const settingsPanel = document.getElementById("settingsPanel");
+    const toggleSettingsBtn = document.getElementById("toggleSettingsBtn");
+    const modelSelect = document.getElementById("modelSelect");
+    const refreshModelsBtn = document.getElementById("refreshModelsBtn");
+    const autoCropToggle = document.getElementById("autoCropToggle");
+
+    const cameraBtn = document.getElementById("cameraBtn");
+    const galleryBtn = document.getElementById("galleryBtn");
+    const liveCameraBtn = document.getElementById("liveCameraBtn");
+    const cameraInput = document.getElementById("cameraInput");
+    const galleryInput = document.getElementById("galleryInput");
+
+    const liveCameraBox = document.getElementById("liveCameraBox");
+    const cameraVideo = document.getElementById("cameraVideo");
+    const captureFrameBtn = document.getElementById("captureFrameBtn");
+    const closeCameraBtn = document.getElementById("closeCameraBtn");
+
+    const previewWrap = document.getElementById("previewWrap");
+    const previewImg = document.getElementById("previewImg");
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const errorBox = document.getElementById("errorBox");
+
+    const resultCard = document.getElementById("resultCard");
+    const top1Part = document.getElementById("top1Part");
+    const top1Name = document.getElementById("top1Name");
+    const top1Conf = document.getElementById("top1Conf");
+    const top1Bar = document.getElementById("top1Bar");
+    const topList = document.getElementById("topList");
+    const cropThumb = document.getElementById("cropThumb");
+    const detailModel = document.getElementById("detailModel");
+    const detailTime = document.getElementById("detailTime");
+    const detailCrop = document.getElementById("detailCrop");
+
+    let activeStream = null;
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      liveCameraBtn.classList.remove("hidden");
+    }
+
+    function confColor(conf) {
+      if (conf >= 0.8) return "var(--green)";
+      if (conf >= 0.5) return "var(--amber)";
+      return "var(--red)";
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove("hidden");
+    }
+
+    function clearError() {
+      errorBox.classList.add("hidden");
+      errorBox.textContent = "";
+    }
+
+    async function loadModels() {
+      try {
+        const res = await fetch("/api/models");
+        const data = await res.json();
+        modelSelect.innerHTML = "";
+
+        if (!data.models || data.models.length === 0) {
+          modelBadge.textContent = "Kein Modell gefunden";
+          modelBadge.className = "badge warn";
+          noModelHint.textContent = data.hint || "Kein Modell (.pt) gefunden.";
+          noModelHint.classList.remove("hidden");
+          return;
+        }
+
+        noModelHint.classList.add("hidden");
+        for (const m of data.models) {
+          const opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.label;
+          modelSelect.appendChild(opt);
+        }
+        if (data.default) {
+          modelSelect.value = data.default;
+        }
+        updateBadge();
+      } catch (err) {
+        modelBadge.textContent = "Server nicht erreichbar";
+        modelBadge.className = "badge warn";
+      }
+    }
+
+    function updateBadge() {
+      const selected = modelSelect.options[modelSelect.selectedIndex];
+      if (!selected) {
+        modelBadge.textContent = "Kein Modell gefunden";
+        modelBadge.className = "badge warn";
+        return;
+      }
+      modelBadge.textContent = `Modell: ${selected.textContent}`;
+      modelBadge.className = "badge ok";
+    }
+
+    async function resizeImageForUpload(file, maxSize = 1600) {
+      try {
+        const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+        const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+        const w = Math.max(1, Math.round(bitmap.width * scale));
+        const h = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(bitmap, 0, 0, w, h);
+        bitmap.close();
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+        return blob || file;
+      } catch (_) {
+        return file;
+      }
+    }
+
+    async function uploadAndPredict(fileOrBlob) {
+      clearError();
+      const objectUrl = URL.createObjectURL(fileOrBlob);
+      previewImg.src = objectUrl;
+      previewWrap.classList.remove("hidden");
+      loadingOverlay.classList.remove("hidden");
+
+      try {
+        const payloadBlob = await resizeImageForUpload(fileOrBlob);
+        const form = new FormData();
+        form.append("file", payloadBlob, fileOrBlob.name || "scan.jpg");
+        if (modelSelect.value) {
+          form.append("model", modelSelect.value);
+        }
+        form.append("auto_crop", autoCropToggle.checked ? "true" : "false");
+        form.append("top_k", "5");
+
+        const res = await fetch("/api/predict", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) {
+          resultCard.classList.add("hidden");
+          showError(data.detail || "Erkennung fehlgeschlagen.");
+          return;
+        }
+        renderResult(data);
+      } catch (err) {
+        resultCard.classList.add("hidden");
+        showError("Verbindung zum Server fehlgeschlagen.");
+      } finally {
+        loadingOverlay.classList.add("hidden");
+      }
+    }
+
+    function renderResult(data) {
+      if (!data.top1) {
+        showError("Das Modell hat keine Vorhersage geliefert.");
+        return;
+      }
+
+      const t1 = data.top1;
+      const pct = (t1.confidence * 100).toFixed(1);
+      top1Part.textContent = `Teil ${t1.part_num}`;
+      top1Name.textContent = t1.part_name || "";
+      top1Name.classList.toggle("hidden", !t1.part_name);
+      top1Conf.textContent = `${pct} %`;
+      top1Bar.style.width = `${Math.max(2, Math.min(100, t1.confidence * 100))}%`;
+      top1Bar.style.background = confColor(t1.confidence);
+
+      topList.innerHTML = "";
+      for (const pred of data.predictions || []) {
+        const row = document.createElement("div");
+        const pPct = (pred.confidence * 100).toFixed(1);
+        const namePart = pred.part_name ? `<div class="top-item-name">${escapeHtml(pred.part_name)}</div>` : "";
+        row.innerHTML = `
+          <div class="top-item-head">
+            <span><strong>${escapeHtml(pred.part_num)}</strong></span>
+            <span>${pPct} %</span>
+          </div>
+          ${namePart}
+          <div class="bar-track" style="height: 6px;">
+            <div class="bar-fill" style="width: ${Math.max(1, pred.confidence * 100)}%; background: ${confColor(pred.confidence)};"></div>
+          </div>
+        `;
+        topList.appendChild(row);
+      }
+
+      if (data.crop_preview) {
+        cropThumb.src = data.crop_preview;
+        cropThumb.classList.remove("hidden");
+      } else {
+        cropThumb.classList.add("hidden");
+      }
+      detailModel.textContent = `Modell: ${data.model}`;
+      detailTime.textContent = `Laufzeit: ${data.inference_ms} ms`;
+      detailCrop.textContent = data.cropped
+        ? "Zuschnitt: automatisch (suggest_box)"
+        : "Zuschnitt: Vollbild";
+
+      resultCard.classList.remove("hidden");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function stopLiveCamera() {
+      if (activeStream) {
+        for (const track of activeStream.getTracks()) {
+          track.stop();
+        }
+        activeStream = null;
+      }
+      cameraVideo.srcObject = null;
+      liveCameraBox.classList.add("hidden");
+    }
+
+    toggleSettingsBtn.addEventListener("click", () => {
+      settingsPanel.classList.toggle("hidden");
+    });
+
+    modelSelect.addEventListener("change", updateBadge);
+    refreshModelsBtn.addEventListener("click", loadModels);
+
+    cameraBtn.addEventListener("click", () => {
+      cameraInput.value = "";
+      cameraInput.click();
+    });
+
+    galleryBtn.addEventListener("click", () => {
+      galleryInput.value = "";
+      galleryInput.click();
+    });
+
+    cameraInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) uploadAndPredict(file);
+    });
+
+    galleryInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) uploadAndPredict(file);
+    });
+
+    liveCameraBtn.addEventListener("click", async () => {
+      clearError();
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        cameraVideo.srcObject = activeStream;
+        liveCameraBox.classList.remove("hidden");
+      } catch (err) {
+        showError("Live-Kamera konnte nicht geöffnet werden (Browser-Berechtigung oder HTTPS erforderlich).");
+      }
+    });
+
+    closeCameraBtn.addEventListener("click", stopLiveCamera);
+
+    captureFrameBtn.addEventListener("click", async () => {
+      if (!cameraVideo.videoWidth) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = cameraVideo.videoWidth;
+      canvas.height = cameraVideo.videoHeight;
+      canvas.getContext("2d").drawImage(cameraVideo, 0, 0);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      stopLiveCamera();
+      if (blob) {
+        uploadAndPredict(blob);
+      }
+    });
+
+    loadModels();
+  </script>
+</body>
+</html>

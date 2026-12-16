@@ -6,11 +6,14 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "duckdb>=2.0.0",
+    "fastapi>=0.165.2",
     "plotly>=7.1.0",
+    "python-multipart>=0.0.34",
     "streamlit>=1.66.1",
     "torch>=2.15.0",
     "torchvision>=0.29.2",
     "ultralytics>=8.4.213",
+    "uvicorn>=0.54.0",
 ]
 
 [build-system]

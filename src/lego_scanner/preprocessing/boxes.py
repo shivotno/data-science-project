@@ -53,10 +53,10 @@ def _components(mask: np.ndarray) -> list[np.ndarray]:
     return result
 
 
-def suggest_box(path: Path) -> Box | None:
-    img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
-    img.thumbnail((WORK_SIZE, WORK_SIZE))
-    rgb = np.asarray(img, dtype=np.float32)
+def suggest_box_image(img: Image.Image) -> Box | None:
+    work = img.convert("RGB").copy()
+    work.thumbnail((WORK_SIZE, WORK_SIZE))
+    rgb = np.asarray(work, dtype=np.float32)
     light = rgb.mean(axis=2)
     sat = rgb.max(axis=2) - rgb.min(axis=2)
 
@@ -109,6 +109,11 @@ def suggest_box(path: Path) -> Box | None:
         min(1.0, x1 / w + pad),
         min(1.0, y1 / h + pad),
     )
+
+
+def suggest_box(path: Path) -> Box | None:
+    with Image.open(path) as img:
+        return suggest_box_image(ImageOps.exif_transpose(img).convert("RGB"))
 
 
 def load_boxes(sorted_dir: Path) -> dict[str, Box]:
