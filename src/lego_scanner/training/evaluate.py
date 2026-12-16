@@ -106,19 +106,6 @@ def vorhersagen(model, data: Path) -> list[dict]:
             "top5_richtig": int(zeile["part"] in top5),
         })
     return tabelle
-    tabelle = []
-    for zeile, ergebnis in zip(zeilen, ergebnisse):
-        vorhersage = model.names[ergebnis.probs.top1]
-        top5 = [model.names[i] for i in ergebnis.probs.top5]
-        tabelle.append({
-            "file": zeile["file"],
-            "part": zeile["part"],
-            "kamera": zeile["kamera"],
-            "vorhersage": vorhersage,
-            "top1_richtig": int(vorhersage == zeile["part"]),
-            "top5_richtig": int(zeile["part"] in top5),
-        })
-    return tabelle
 
 
 def main():
