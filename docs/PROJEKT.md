@@ -83,6 +83,18 @@ Wer nur `real_small` hat (ohne den großen Ordner `data/real`):
 mv data/real_small/split data/real_small/split_alt
 uv run python -m lego_scanner.preprocessing.split --sorted data/real_small/sorted --out data/real_small/split --previous data/real_small/split_alt
 ```
+
+**Testset festhalten** (für den Vergleich C-senkrecht/C-schraeg): mit `--test-fest` bleiben alle alten Testfotos aus `--previous` im Test (124), alle neuen Steine kommen ins Training. Neue Fotos von Steinen, die schon im Test liegen:
+
+- `kamera=schraeg` → kommen in den Test (der Stein war nie im Training, also kein Leakage)
+- `kamera=senkrecht` → werden aussortiert, damit der senkrechte Test gleich bleibt
+
+Die Spalte `kamera` (`senkrecht`/`schraeg`, ohne ä) wird in den Split mitgeschrieben. Leere Werte gelten als `senkrecht` (alle Fotos vor dem Kamera-Experiment). Das Skript prüft vor dem Schreiben, dass jedes Foto eine gültige Ansicht (oben/seite/unten) und Kamera hat, alle Bilder da sind und kein altes Testfoto fehlt, und bricht sonst ab. Selbsttest: `uv run python tests/split_selbsttest.py`.
+
+```bash
+mv data/real_small/split data/real_small/split_alt
+uv run python -m lego_scanner.preprocessing.split --sorted data/real_small/sorted --out data/real_small/split --previous data/real_small/split_alt --test-fest
+```
  
 **Datensätze A/B/C bauen** (ca. 1 Minute; einen vorhandenen Ordner `data/datasets` vorher umbenennen oder löschen):
  
