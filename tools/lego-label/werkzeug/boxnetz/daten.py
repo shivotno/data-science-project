@@ -13,6 +13,7 @@ import csv
 import importlib.util
 import io
 import os
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -20,9 +21,11 @@ import numpy as np
 from PIL import Image
 
 HIER = Path(__file__).resolve().parent
-ZEUG = HIER.parents[3]
-RENDERS_V2 = ZEUG / "projekte/lego-renders/renders_v2_small/renders_small"
-RENDERS_V4 = ZEUG / "projekte/lego-renders/renders_v4"
+sys.path.insert(0, str(HIER.parents[1]))
+from pfade import RENDERING  # noqa: E402
+
+RENDERS_V2 = RENDERING / "renders_v2_small/renders_small"
+RENDERS_V4 = RENDERING / "renders_v4"
 ZIEL = HIER / "daten"
 CACHE = HIER / "_echt-cache"
 G = 144

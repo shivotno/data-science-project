@@ -2,12 +2,21 @@
 // Aufruf: node test/oberflaeche.mjs   (braucht playwright, siehe README → Testen)
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const hier = path.dirname(fileURLToPath(import.meta.url));
 const pw = createRequire(process.env.PW_ORT || '/tmp/ll-test/')('playwright');
-const DATEN = path.resolve(hier, '../../../projekte/data-science-project/data/real_small');
+// Daten wie in pfade.py: LEGO_DATEN, sonst .lego-pfade, sonst data/ im Repo (tools/lego-label → ../../data)
+const lokal = (() => {
+  try { return Object.fromEntries(fs.readFileSync(path.join(hier, '../.lego-pfade'), 'utf8').split('\n')
+    .filter((z) => z.includes('=') && !z.trim().startsWith('#')).map((z) => [z.split('=')[0].trim(), z.slice(z.indexOf('=') + 1).trim()])); }
+  catch { return {}; }
+})();
+const datenOrt = (process.env.LEGO_DATEN || lokal.LEGO_DATEN || path.resolve(hier, '../../../data')).replace(/^~/, os.homedir());
+const DATEN = path.join(datenOrt, 'real_small');
 const AUS = path.join(hier, 'aus');
 const PORT = 8791;
 

@@ -14,7 +14,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 HIER = Path(__file__).resolve().parent
-DATEN = HIER.parents[2] / "projekte/data-science-project/data/real_small"
+sys.path.insert(0, str(HIER.parent))
+from pfade import DATEN as _DATEN  # noqa: E402
+DATEN = _DATEN / "real_small"
 JS = HIER.parent / "app/assets/web/boxen.js"
 NETZ_ORDNER = HIER.parent / "app/assets/web"
 LAUF = """

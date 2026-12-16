@@ -17,7 +17,7 @@ ZIEL = HIER.parent / "app/assets/web"
 GROESSE = 144
 GRUND = (237, 237, 234)
 
-# sRGB aus projekte/lego-renders/scripts/render_dataset.py (LDraw-Farbtabelle)
+# sRGB aus rendering/scripts/render_dataset.py (LDraw-Farbtabelle)
 FARBEN = {
     "white": "F4F4F4", "black": "1B2A34", "red": "C91A09", "blue": "0055BF",
     "yellow": "F2CD37", "green": "237841", "bright_green": "4B9F4A", "orange": "FE8A18",

@@ -27,10 +27,8 @@ import zipfile
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-# Daten: LEGO_DATEN, sonst data/ im Repo (tools/lego-label → ../../data), sonst Max' Zeug-Ordner
-DATEN = Path(os.environ.get("LEGO_DATEN") or next(
-    (d for d in (HIER.parents[1] / "data", HIER.parents[1] / "projekte/data-science-project/data") if d.is_dir()),
-    HIER.parents[1] / "data"))
+# Daten: data/ im Repo (tools/lego-label → ../../data), sonst LEGO_DATEN bzw. .lego-pfade (pfade.py)
+from pfade import DATEN
 KLEIN = 1600   # compress --max-size: bis hierhin gilt ein ZIP als schon verkleinert
 # Freigabe-Link (mit Schreibrecht, deshalb nicht im Repo): SCIEBO_LINK oder Datei .sciebo-link
 _LINKDATEI = HIER / ".sciebo-link"

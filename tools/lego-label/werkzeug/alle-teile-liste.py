@@ -6,11 +6,14 @@ Drin: alle echten Teile und Baugruppen (Shortcuts) ohne Aufdruck. Draußen: bedr
 Die 82 Projektteile (teileliste_v2.txt) stehen vorn und behalten ihre Rebrickable-Nummer als id.
 """
 import re
+import sys
 from pathlib import Path
 
-ZEUG = Path(__file__).resolve().parents[3]
-PARTS = ZEUG / "projekte/lego-renders/ldraw/parts"
-LISTE = ZEUG / "projekte/lego-renders/teileliste_v2.txt"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pfade import LDRAW, RENDERING  # noqa: E402
+
+PARTS = LDRAW / "parts"
+LISTE = RENDERING / "teileliste_v2.txt"
 ZIEL = Path(__file__).with_name("alle-teile.tsv")
 
 

@@ -1,6 +1,6 @@
 # Lego Label (Galaxy S26 Ultra)
 
-Eigene Android-App fürs FH-Projekt Lego-Scanner (`projekte/data-science-project`): **echte Fotos aufnehmen und
+Eigene Android-App fürs FH-Projekt Lego-Scanner (Repo `data-science-project`, dort unter `tools/lego-label`): **echte Fotos aufnehmen und
 gleich am Handy labeln** – Teil, Farbe, Ansicht und Bounding-Box – und als ZIP im Format des Projekts in die
 gemeinsame Sciebo-Freigabe laden.
 
@@ -46,9 +46,12 @@ längste Seite 1600 px, JPEG 90 – die Fotos sind damit fertig für `data/real_
 am S26 2160 px) für `data/real`. Der Schalter gilt für neue Fotos; `info.json` im ZIP nennt die größte Bildseite.
 
 ## Am PC einsortieren
+Pfade (Daten, Renders, LDraw) stehen in `pfade.py`: Standard ist der Repo-Aufbau (`data/` im Repo, `tools/rendering`,
+`~/ldraw`), abweichend per `LEGO_DATEN`/`LEGO_RENDERING`/`LDRAW` oder lokal in `.lego-pfade` (nicht im Repo).
+
 ```bash
 ./einsortieren.py --probe     # zeigen, was käme
-./einsortieren.py             # neue ZIPs aus der Freigabe → projekte/data-science-project/data/real_small (verkleinerte
+./einsortieren.py             # neue ZIPs aus der Freigabe → data/real_small (verkleinerte
                               # Fotos, ≤ 1600 px) oder data/real (volle Auflösung, auch bei gemischten ZIPs)
 ./einsortieren.py x.zip       # lokales ZIP
 ```
@@ -76,7 +79,7 @@ adb install -r lego-label.apk
   liegt im APK (`schrift/Inter.woff2`, aus Blender), Überschriften ebenfalls Inter, Nummern in Systemmono.
 - `app/assets/web/` – Oberfläche: `app.js` (Abläufe), `editor.js` (Box-Editor), `boxen.js` (Box-Vorschläge),
   `teile.json`/`farben.json`/`teile/*.webp` – erzeugt in drei Schritten (zusammen ca. 15 Minuten):
-  `werkzeug/alle-teile-liste.py` (Liste aus `projekte/lego-renders/ldraw`: echte Teile und Baugruppen ohne Aufdruck;
+  `werkzeug/alle-teile-liste.py` (Liste aus der LDraw-Bibliothek `~/ldraw`: echte Teile und Baugruppen ohne Aufdruck;
   bedruckte Varianten, Sticker, Unterteile, Aliase bleiben draußen), `werkzeug/vorschau-alle.sh` (Blender/Eevee,
   `vorschau-rendern.py`: Noppen oben, schräg von vorn-oben, formatfüllend; unter vier Blickrichtungen die mit den
   meisten sichtbaren Einzelheiten; Zwischenbilder in `werkzeug/_vorschau-roh/`, ca. 460 MB, danach löschbar) und
@@ -103,7 +106,7 @@ Im Browser ersetzt `app.js` das Gerät (Dateien im Arbeitsspeicher, Upload wird 
   gesehen hat (2026-12-01): IoU Mittel 0,89 statt 0,87, Box gut (IoU ≥ 0,8) bei 89 % statt 83 %, Totalausfälle
   (< 0,6) 1 statt 11; weiße und hellgraue Steine bleiben am schwächsten. Erwartet helles Papier als Untergrund.
 - Box-Netz neu trainieren (`werkzeug/boxnetz/`, GPU über ROCm in `.venv-gpu`, ca. 12 s pro Epoche):
-  `daten.py` (Renders aus `projekte/lego-renders` + geprüfte echte Fotos → `daten/`), `training.py --epochen 90 --alles
+  `daten.py` (Renders aus `tools/rendering` + geprüfte echte Fotos → `daten/`), `training.py --epochen 90 --alles
   --breite 24,48,72,96,128 --versteckt 192 --aus netz.pt` (ohne `--alles` bleiben 173 echte Fotos zum Messen draußen),
   `export.py netz.pt` → `app/assets/web/`. Die venvs sind groß (`.venv` 5 GB CPU, `.venv-gpu` 14 GB), bei Platznot löschbar.
 - Gruppenfotos: Steine, die sich berühren und dieselbe Farbe haben, landen in einer Box (→ „Teilen“). Schwarze,

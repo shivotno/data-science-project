@@ -1,10 +1,10 @@
 #!/bin/bash
 # Live progress of a render_full.sh run: one bar per part, overall rate and ETA,
 # plus GPU, VRAM, RAM and swap. Refreshes every 5 s, Ctrl-C ends only the display.
-# Usage: ./fortschritt.sh [images_per_part=1000] [part_list=../teileliste_top50.txt]
+# Usage: ./fortschritt.sh [images_per_part=1000] [part_list=../teileliste_v2.txt]
 cd "$(dirname "$0")"
 IMAGES=${1:-1000}
-LIST=${2:-../teileliste_top50.txt}
+LIST=${2:-../teileliste_v2.txt}
 OUT=${LEGO_OUT:-../renders}
 PARTS=($(grep -E '^[0-9a-z]' "$LIST" | cut -d' ' -f1))
 TARGET=$(( ${#PARTS[@]} * IMAGES ))

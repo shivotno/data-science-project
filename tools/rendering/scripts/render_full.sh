@@ -9,7 +9,7 @@
 # Usage: ./render_full.sh <images_per_part> <part.dat>[=<name>] [...]
 # Example: ./render_full.sh 500 ~/ldraw/parts/3001.dat ~/ldraw/parts/3023b.dat=3023
 # Whole list (teileliste_v2.txt): ./render_liste.sh <images_per_part>
-# Output: ../renders/<part>/ (projekte/lego-renders/renders, LEGO_OUT overrides),
+# Output: ../renders/<part>/ (next to scripts/, LEGO_OUT overrides),
 # one log per worker in worker_N.log there. Progress: ./fortschritt.sh
 set -e
 cd "$(dirname "$0")"

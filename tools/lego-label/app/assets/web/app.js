@@ -960,7 +960,7 @@
     texte.push(['info.json', JSON.stringify({ app: 'lego-label', max_px: maxPx })]);
     texte.push(['LIESMICH.txt', 'Aus der Handy-App „Lego Label“.\nsorted/ = Einzelsteine wie data/real/sorted (labels.csv, boxes.csv), gruppen/ = Gruppenfotos,\n'
       + 'gruppen/boxes.csv: eine Zeile pro Stein (Box relativ zur Bildgröße, part, color; part _unklar = unbekannt).\n'
-      + 'Einsortieren am PC: handy/lego-label/einsortieren.py\n']);
+      + 'Einsortieren am PC: einsortieren.py im Lego-Label-Ordner (Repo: tools/lego-label)\n']);
     // Fürs direkte Ergänzen des Datenordners in der Freigabe: dieselben Zeilen, einzeln mit ihrem Schlüssel (Bildpfad)
     const tabelle = (pfad, liste, raeumt) => ({ pfad, kopf: liste[0].join(','), raeumt, sortiert: false, zeilen: liste.slice(1).map((z) => [z[0], z.join(',')]) });
     const tabellen = [tabelle('sorted/labels.csv', labels, true), tabelle('sorted/boxes.csv', boxen, false)];

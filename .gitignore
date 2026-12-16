@@ -19,9 +19,9 @@ models/
 # Testläufe
 runs/
 # Rendering: Ausgaben und Texturen bleiben lokal
-src/lego_scanner/rendering/renders*/
-src/lego_scanner/rendering/renders*.zip
-src/lego_scanner/rendering/scripts/lego/
+tools/rendering/renders*/
+tools/rendering/renders*.zip
+tools/rendering/scripts/lego/
 
 # Lego-Label-App: Build, Signierschlüssel, erzeugte Dateien, Caches
 tools/lego-label/build/
@@ -40,4 +40,6 @@ node_modules/
 
 # Freigabe-Link mit Schreibrecht – nie committen
 .sciebo-link
+# Lokale Pfade (tools/lego-label/pfade.py)
+.lego-pfade
 *.log

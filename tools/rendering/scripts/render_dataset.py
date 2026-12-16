@@ -33,7 +33,7 @@ RES = int(os.environ.get("LEGO_RES", 1024))  # photos: 1600 px; at 512 a 1x1 par
 SAMPLES = 32
 # Photos per simulated drop (same resting pose, everything else re-randomized)
 VIEWS_PER_DROP = int(os.environ.get("LEGO_VIEWS_PER_DROP", 10))
-# First image number: extra rounds (nachtlauf.sh) continue a part's numbering with
+# First image number (LEGO_START): extra rounds continue a part's numbering with
 # their own random seed, so their images differ from the first round's
 START = int(os.environ.get("LEGO_START", 0))
 SIM_MIN_FRAMES = 40  # the drop itself
