@@ -15,8 +15,6 @@ Pro Teil entstehen Bilder mit `labels.csv`. Spalten unter anderem: `lage` (oben/
 | `scripts/komprimieren.py` | Wandelt PNG in JPEG um (Q90) für die `_small`-Variante. |
 | `scripts/contact_sheet.py` | Kontaktabzug zum schnellen Durchsehen. |
 | `scripts/download_textures.sh` | Lädt die CC0-Bodentexturen (Poly Haven) nach `scripts/lego/textures/`. Die brauchen nur Läufe mit Hintergründen. |
-| `nachtlauf.sh` | Ein Befehl für alles: rendern bis zur Zeitgrenze (Standard 8 h), komprimieren, zippen, nach Sciebo hochladen, PC aus. Unterbefehle `status`, `log` und `stopp`. |
-| `nachtlauf-hintergruende.sh` | Wie `nachtlauf.sh`, aber auf Holz, Stoff, Stein, dunklem Untergrund und Mustern. Ziel ist `backgrounds/`. |
 
 ## Einrichtung
 
@@ -29,9 +27,3 @@ Pro Teil entstehen Bilder mit `labels.csv`. Spalten unter anderem: `lage` (oben/
 5. Kurztest: `cd scripts && blender -b -P render_dataset.py -- /tmp/test 4 ~/ldraw/parts/3001.dat`
 
 Die Ausgabe landet neben den Skripten (`renders/`, `renders_v4/` …) und ist per `.gitignore` ausgeschlossen.
-
-## Hochladen nach Sciebo
-
-`nachtlauf.sh` braucht den Freigabe-Link mit Schreibrecht. Der steht nicht im Repo:
-entweder `SCIEBO_LINK=https://…/s/<token>` setzen oder den Link in die Datei `.sciebo-link`
-in diesem Ordner schreiben (gitignored). Ohne Link: `HOCHLADEN=0 ./nachtlauf.sh`.

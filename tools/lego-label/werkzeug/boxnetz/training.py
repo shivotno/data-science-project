@@ -4,7 +4,8 @@
     .venv-gpu/bin/python training.py [--epochen 30] [--alles] [--breite 16,32,48,64,64]     → netz.pt, danach export.py
 (.venv-gpu = PyTorch für die Radeon, siehe README; mit .venv läuft es auf der CPU, rund 1 Minute je Epoche)
 
-Daten: Renders (exakte Boxen) + echte Fotos (geprüfte Boxen, enthalten ca. 1,2 % Rand → wird abgezogen).
+Daten: Renders v2 + v4 (exakte Boxen) + echte Fotos (geprüfte Boxen; alte IMG_-Fotos haben ca. 1,2 % Rand → wird
+abgezogen, App-Fotos LL_ sind eng). --amp rechnet in bfloat16 (schneller auf der Radeon).
 Die echten Fotos werden nach Stein in zwei Hälften geteilt: eine trainiert mit, die andere misst.
 --alles nimmt am Ende beide Hälften ins Training (für das Netz, das in die App geht).
 Ausgabe des Netzes: je Boxkante eine Verteilung über 64 Stellen (genauer als vier Zahlen direkt zu schätzen).
@@ -111,17 +112,27 @@ def main():
     p.add_argument("--breite", default="16,32,48,64,64", help="Kanäle der fünf Faltungen")
     p.add_argument("--versteckt", type=int, default=160)
     p.add_argument("--lr", type=float, default=3e-3)
+    p.add_argument("--amp", action="store_true", help="bfloat16-Autocast")
     a = p.parse_args()
     torch.manual_seed(1)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("Gerät:", torch.cuda.get_device_name(0) if dev.type == "cuda" else "CPU")
 
-    d = np.load(HIER / "daten/renders.npz")
-    rx, ry = torch.from_numpy(d["x"]).to(dev), torch.from_numpy(d["y"]).to(dev)
+    teile = [np.load(HIER / f"daten/{n}.npz") for n in ("renders", "renders_v4") if (HIER / f"daten/{n}.npz").exists()]
+    rx = torch.empty((sum(len(t["y"]) for t in teile), *teile[0]["x"].shape[1:]), dtype=torch.uint8, device=dev)
+    ry = torch.empty((len(rx), 4), device=dev)
+    k = 0
+    for t in teile:
+        n = len(t["y"])
+        rx[k:k + n] = torch.from_numpy(t["x"]).to(dev)
+        ry[k:k + n] = torch.from_numpy(t["y"]).to(dev)
+        k += n
+    del teile
     e = np.load(HIER / "daten/echt.npz")
     ex = torch.from_numpy(e["x"]).to(dev)
     ey_roh = torch.from_numpy(e["y"]).to(dev)
-    rand = torch.tensor([RAND_ECHT, RAND_ECHT, -RAND_ECHT, -RAND_ECHT], device=dev)
+    r_foto = torch.from_numpy(e["rand"]).to(dev) if "rand" in e else torch.full((len(ex),), RAND_ECHT, device=dev)
+    rand = r_foto[:, None] * torch.tensor([1.0, 1.0, -1.0, -1.0], device=dev)
     ey = ey_roh + rand   # geprüfte Boxen haben Rand, das Netz lernt „eng“
     haelfte = torch.tensor([zlib.crc32(s.encode()) % 2 == 0 for s in e["stein"]], device=dev)
     lern = torch.ones(len(ex), dtype=torch.bool, device=dev) if a.alles else haelfte
@@ -140,7 +151,7 @@ def main():
         with torch.no_grad():
             bild, _ = verwandle(ex[test], ey[test], False)
             box = kanten_aus(netz(bild))
-            box = box - rand
+            box = box - rand[test]
             w = iou(box, ey_roh[test])
         netz.train()
         return w
@@ -155,7 +166,9 @@ def main():
             b = ix[k:k + 256]
             ren, echt = b[b < len(rx)], b[b >= len(rx)] - len(rx)
             bild, ziel = verwandle(torch.cat([rx[ren], lx[echt]]), torch.cat([ry[ren], ly[echt]]))
-            v = verlust(netz(bild), ziel)
+            with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=a.amp):
+                aus = netz(bild)
+            v = verlust(aus.float(), ziel)
             opt.zero_grad(set_to_none=True)
             v.backward()
             opt.step()
@@ -168,6 +181,12 @@ def main():
     w = messen()
     farben, w = e["farbe"][test.cpu().numpy()], w.cpu()
     print({str(f): f"{w[torch.from_numpy(farben == f)].mean():.2f}" for f in sorted(set(farben))})
+    if "kamera" in e:
+        kam, ll = e["kamera"][test.cpu().numpy()], np.char.find(e["datei"][test.cpu().numpy()], "LL_") >= 0
+        for name, m in [("senkrecht", kam == "senkrecht"), ("schraeg", kam == "schraeg"), ("App-Fotos LL_", ll), ("alte IMG_", ~ll)]:
+            v = w[torch.from_numpy(m)]
+            if len(v):
+                print(f"  {name:14} n={len(v):3}  IoU {v.mean():.3f}  >=0.8: {(v >= 0.8).float().mean():.0%}  <0.6: {int((v < 0.6).sum())}")
 
 
 if __name__ == "__main__":

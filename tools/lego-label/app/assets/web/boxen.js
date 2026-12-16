@@ -282,7 +282,7 @@
     return netzVor(ein);
   }
 
-  const STANDARD = { sigmaFein: 1.0, sigmaGrob: 3.5, hochMin: 6, hochRausch: 6, tiefMin: 3, tiefRausch: 3.2, scharf: 1.5, luecke: 0.025, rand: 0.015, minStark: 3, tolBild: 0.012, tolStein: 0.08, anteil: 0.01, luft: 2.5, blicke: 2, modus: 'netz' };
+  const STANDARD = { sigmaFein: 1.0, sigmaGrob: 3.5, hochMin: 6, hochRausch: 6, tiefMin: 3, tiefRausch: 3.2, scharf: 1.5, luecke: 0.025, rand: 0, minStark: 3, tolBild: 0.012, tolStein: 0.08, anteil: 0.01, luft: 2.5, blicke: 2, modus: 'netz' };
 
   /** Ausschnitt (sx, sy, Seite ss in Pixeln, darf krumm sein) auf G×G bringen: je Zielpixel 3×3 bilineare Proben. */
   function netzAusschnitt(rgba, w, h, sx, sy, ss) {

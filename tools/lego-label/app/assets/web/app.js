@@ -700,7 +700,7 @@
           kopf(titel, 'Eng um den ganzen Stein, ohne Schatten', opt.marke ? h('span', { class: 'marke-zahl', textContent: opt.marke }) : null),
           h('div', { class: 'flaeche' }, canvas),
           h('div', { class: 'tipps' },
-            h('span', {}, ikon('ecken', 14, 2), 'Ecken ziehen'), h('span', {}, ikon('aufziehen', 14, 2), 'Neu aufziehen'), h('span', {}, ikon('lupe', 14, 2), '2 Finger zoomen')),
+            h('span', {}, ikon('ecken', 14, 2), 'Kanten ziehen'), h('span', {}, ikon('aufziehen', 14, 2), 'Neu aufziehen'), h('span', {}, ikon('lupe', 14, 2), '2 Finger zoomen')),
           h('div', { class: 'fuss ohne-linie' },
             h('button', { class: 'gross-knopf' + (opt.gefahr ? ' gefahr' : ''), onclick: () => ende(opt.gefahr ? 'loeschen' : null) },
               ikon(opt.gefahr ? 'muell' : 'nochmal', 18, 2), opt.verwerfen || 'Nochmal'),

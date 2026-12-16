@@ -13,8 +13,9 @@ gemeinsame Sciebo-Freigabe laden.
 - **Gruppenfoto:** viele Steine auf einem Foto. Boxen werden vorgeschlagen (nach Farbe getrennt); Box antippen →
   Teil und Farbe wählen. **Pinsel** an: jede angetippte Box bekommt das zuletzt gewählte Teil.
   „Teilen“ halbiert eine Box, die zwei Steine erwischt hat. Unbekannte Steine: „Unbekanntes Teil“ (`_unklar`).
-- **Box-Editor:** Ecken/Kanten ziehen, Box verschieben, im Freien neu aufziehen; zwei Finger zoomen und
-  verschieben das Bild; beim Ziehen zeigt eine Lupe die Stelle unter dem Finger.
+- **Box-Editor:** öffnet eng auf die vorgeschlagene Box gezoomt. Kanten an beliebiger Stelle ihrer Länge ziehen
+  (Ecken nur, wenn man sie genau trifft), Box verschieben, im Freien neu aufziehen; zwei Finger zoomen und
+  verschieben das Bild; beim Ziehen zeigt eine Lupe die Stelle der Kante, an der der Finger ist.
 - **Lampe:** Glühbirnen-Knopf unten rechts im Sucher schaltet die LED als Dauerlicht (nur bei Kameras, die eine haben; einen einzelnen
   Blitz beim Auslösen gibt es über den Browser-Teil nicht). Bleibt an, bis man sie ausschaltet oder die Kamera verlässt.
 - **Galerie:** vorhandene Fotos holen – auf der Startseite als Gruppenfotos, im Einzelstein-Modus über „Galerie“.

@@ -4,7 +4,8 @@
 (function (root) {
   'use strict';
 
-  const GRIFF = 30;        // Fangradius der Griffe in CSS-Pixeln
+  const GRIFF = 30;        // Fangradius der Kanten in CSS-Pixeln (die ganze Kante ist Griff, nicht nur die Mitte)
+  const ECKE = 16;         // Ecken greifen nur, wenn man sie ziemlich genau trifft – meist will man eine Kante
   const MIN = 0.006;       // kleinste Kantenlänge einer Box, relativ
   const GRIFFE = { nw: [0, 1], n: [null, 1], ne: [2, 1], e: [2, null], se: [2, 3], s: [null, 3], sw: [0, 3], w: [0, null] };
 
@@ -38,11 +39,11 @@
       st.ox = (st.bw - W * st.s) / 2; st.oy = (st.bh - H * st.s) / 2;
       plane();
     }
-    /** Auf eine Box zoomen, mit Luft drumherum. */
+    /** Auf eine Box zoomen, nur wenig Luft drumherum: die Box füllt fast das Fenster, Fehler an den Kanten fallen auf. */
     function zoomAuf(b) {
       const bw = (b[2] - b[0]) * W, bh = (b[3] - b[1]) * H;
-      const rand = Math.max(bw, bh) * 0.9 + 0.04 * Math.max(W, H);
-      st.s = Math.min(st.bw / (bw + 2 * rand), st.bh / (bh + 2 * rand), passend() * 8);
+      const rand = Math.max(bw, bh) * 0.12 + 0.006 * Math.max(W, H);
+      st.s = Math.min(st.bw / (bw + 2 * rand), st.bh / (bh + 2 * rand), passend() * 12);
       st.s = Math.max(st.s, passend());
       st.ox = st.bw / 2 - (b[0] + b[2]) / 2 * W * st.s;
       st.oy = st.bh / 2 - (b[1] + b[3]) / 2 * H * st.s;
@@ -97,9 +98,9 @@
         ctx.fillText(text, x0 + (punkt ? 20 : 5), ty + 9.5);
       }
       if (gewaehlt) {
-        for (const [gx, gy] of griffPunkte(box)) {
+        for (const [gx, gy, name] of griffPunkte(box)) {
           ctx.fillStyle = '#F3F3F0'; ctx.strokeStyle = '#F5C518'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(gx, gy, 8, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(gx, gy, name.length === 2 ? 5 : 8, 0, 7); ctx.fill(); ctx.stroke();
         }
       }
     }
@@ -109,6 +110,26 @@
       const alle = [[x0, y0, 'nw'], [xm, y0, 'n'], [x1, y0, 'ne'], [x1, ym, 'e'], [x1, y1, 'se'], [xm, y1, 's'], [x0, y1, 'sw'], [x0, ym, 'w']];
       // kleine Boxen bekommen nur Eckgriffe, sonst liegen die Griffe übereinander
       return alle.filter(([, , name]) => name.length === 2 || (name === 'n' || name === 's' ? x1 - x0 : y1 - y0) >= 70);
+    }
+    /** Griff unter dem Finger: Ecke nur ganz nah dran, sonst die nächste Kante irgendwo auf ihrer Länge → [gx, gy, name]. */
+    function griffBei(box, p) {
+      const [x0, y0] = zuSchirm(box.b[0], box.b[1]), [x1, y1] = zuSchirm(box.b[2], box.b[3]);
+      let best = null, bd = ECKE;
+      for (const [gx, gy, name] of [[x0, y0, 'nw'], [x1, y0, 'ne'], [x1, y1, 'se'], [x0, y1, 'sw']]) {
+        const d = Math.hypot(p[0] - gx, p[1] - gy);
+        if (d < bd) { bd = d; best = [gx, gy, name]; }
+      }
+      if (best) return best;
+      bd = GRIFF;
+      const auf = (v, a, b) => v >= a - 10 && v <= b + 10, kl = (v, a, b) => Math.min(b, Math.max(a, v));
+      const kanten = [
+        [auf(p[0], x0, x1), Math.abs(p[1] - y0), kl(p[0], x0, x1), y0, 'n'],
+        [auf(p[0], x0, x1), Math.abs(p[1] - y1), kl(p[0], x0, x1), y1, 's'],
+        [auf(p[1], y0, y1), Math.abs(p[0] - x0), x0, kl(p[1], y0, y1), 'w'],
+        [auf(p[1], y0, y1), Math.abs(p[0] - x1), x1, kl(p[1], y0, y1), 'e'],
+      ];
+      for (const [ok, d, gx, gy, name] of kanten) if (ok && d < bd) { bd = d; best = [gx, gy, name]; }
+      return best;
     }
     function maleLupe() {
       // Vergrößerter Ausschnitt um den Punkt, an dem gezogen wird – der Finger verdeckt ihn sonst
@@ -149,11 +170,7 @@
       if (st.zeiger.size > 2) return;
       const box = st.boxen[st.wahl];
       if (box) {
-        let best = null, bd = GRIFF;
-        for (const [gx, gy, name] of griffPunkte(box)) {
-          const d = Math.hypot(p[0] - gx, p[1] - gy) - (name.length === 2 ? 6 : 0);   // Ecken haben Vorrang
-          if (d < bd) { bd = d; best = [gx, gy, name]; }
-        }
+        const best = griffBei(box, p);
         if (best) {
           st.aktion = { art: 'griff', griff: best[2], start: p, versatz: [best[0] - p[0], best[1] - p[1]], vorher: box.b.slice(), index: st.wahl, bewegt: false };
           return;
@@ -206,7 +223,9 @@
         const [ix, iy] = GRIFFE[akt.griff], b = box.b;
         if (ix === 0) b[0] = Math.min(nx, b[2] - MIN); else if (ix === 2) b[2] = Math.max(nx, b[0] + MIN);
         if (iy === 1) b[1] = Math.min(ny, b[3] - MIN); else if (iy === 3) b[3] = Math.max(ny, b[1] + MIN);
-        st.lupe = { punkt: [ix === null ? (b[0] + b[2]) / 2 : b[ix], iy === null ? (b[1] + b[3]) / 2 : b[iy]], finger: p };
+        // Lupe auf die Stelle der Kante, an der der Finger ist (nicht die Kantenmitte)
+        const [fx, fy] = zuBild(p[0], p[1]).map(klemm);
+        st.lupe = { punkt: [ix === null ? Math.min(b[2], Math.max(b[0], fx)) : b[ix], iy === null ? Math.min(b[3], Math.max(b[1], fy)) : b[iy]], finger: p };
       } else if (akt.art === 'schieb') {
         const dx = (p[0] - akt.start[0]) / (W * st.s), dy = (p[1] - akt.start[1]) / (H * st.s);
         if (!akt.bewegt && Math.hypot(p[0] - akt.start[0], p[1] - akt.start[1]) < 6) return;
