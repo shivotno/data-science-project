@@ -62,6 +62,18 @@ Danach öffnet sich http://localhost:8501.
   - Neue Teile und Farben kann man über die aufklappbaren Felder anlegen. „Rückgängig“ legt den letzten Stein zurück.
   - Das Ergebnis landet in `data/real/sorted/<teil>/` und in `labels.csv`.
 - **Seite „Boxen markieren“:** Die Box-Vorschläge seitenweise prüfen. Passt alles, „Alle passen“ klicken. Passt eine Box nicht, „Korrigieren“ klicken und mit der Maus ein Rechteck ziehen. Gespeichert wird in `data/real/sorted/boxes.csv`, relativ zur Bildgröße, also auch gültig für die verkleinerten Fotos.
+- **Seite „Gruppen markieren“** (Testdaten für den Detektor, #36): mehrere Boxen pro Foto, Standardordner `data/real_small/gruppen`.
+  1. Teil und Farbe oben auswählen (bleiben für die nächste Box stehen). Wer die Nummer nicht kennt: „Teil mit Bild wählen“ zeigt alle Teile als Kacheln, ein Klick übernimmt das Teil. Ein kleines Bild neben dem Feld zeigt das gewählte Teil zur Kontrolle.
+  2. Im Bild ein Rechteck um einen Stein ziehen, „Box hinzufügen“.
+  - Schneller: „Boxen vorschlagen“ setzt automatisch Boxen um noch nicht markierte Steine (ohne Teil). Die Auswahl springt dann zur ersten Box ohne Teil, ein Ausschnitt zeigt den Stein vergrößert. Teil/Farbe wählen, „Teil/Farbe übernehmen“, es geht automatisch zur nächsten. Falsche Vorschläge mit „Box löschen“ oder am Ende „Alle ohne Teil löschen“ entfernen.
+  - Die Vorschläge kommen vom vortrainierten Segmentierungsmodell **FastSAM-s** (Ultralytics, ohne eigenes Training), gefiltert gegen Noppen, Schatten und Steingruppen. Test an 3 markierten Fotos: 49 von 50 Steinen gefunden, keine falschen Boxen (Filter an diesen Fotos eingestellt, also eher optimistisch). Das Modell liegt in `data/hilfsmodelle/FastSAM-s.pt` (nicht in `models/`, damit die App es nicht für einen Klassifikator hält) und wird beim ersten Klick automatisch heruntergeladen (ca. 23 MB). Ist es nicht verfügbar, nutzt der Knopf die einfache Bildverarbeitung.
+  3. Korrigieren:
+     - „↶ Letzte Box entfernen“ nimmt die zuletzt gesetzte Box wieder weg.
+     - Unter „Box bearbeiten“ eine Box wählen (wird im Bild gelb markiert). Dann: neues Rechteck ziehen und „Position ersetzen“, Teil/Farbe oben ändern und „Teil/Farbe übernehmen“, oder „Box löschen“.
+     - Alternativ in der Tabelle unter dem Bild Teil und Farbe ändern oder Boxen löschen (Zeile anhaken, Papierkorb), danach „Änderungen speichern“.
+  4. Ist jeder Stein markiert, „Foto vollständig markiert“ anhaken.
+  - Gespeichert wird in `gruppen/boxes.csv` (eine Zeile pro Stein: `file, x_min, y_min, x_max, y_max, part, color`, relativ zur Bildgröße) und `gruppen/fertig.csv` (vollständig markierte Fotos).
+  - Passt das Bild nicht ins Fenster, links die Anzeigegröße verkleinern.
  
 **Komprimieren** (legt immer einen neuen Ordner an, die Originale bleiben; fertige Bilder werden übersprungen):
  
@@ -105,6 +117,9 @@ uv run python -m lego_scanner.preprocessing.build_datasets
 | `src/lego_scanner/preprocessing/build_datasets.py` | Ordner für Modell A/B/C, inkl. Validierungssatz pro Stein (`split_val`) |
 | `app/sortier_tool.py` | Oberfläche Sortieren |
 | `app/pages/Boxen_markieren.py` | Oberfläche Boxen |
+| `src/lego_scanner/preprocessing/group_boxes.py` | Mehrere Boxen pro Gruppenfoto lesen und speichern (`gruppen/boxes.csv`, `fertig.csv`) |
+| `src/lego_scanner/preprocessing/segment_boxes.py` | Box-Vorschläge für Gruppenfotos mit FastSAM (inkl. Filter) |
+| `app/pages/Gruppen_markieren.py` | Oberfläche Gruppenfotos markieren |
 | `app/vorschaubilder.csv` | Pro Teil ein von Hand gewähltes Render, das den Stein von oben zeigt (Beispielbild im Tool, falls es kein eigenes Foto „oben“ gibt) |
  
 ## Einsatz von KI
