@@ -3,7 +3,7 @@
 Alle drei Modelle nutzen dieselben Einstellungen (``SETTINGS``), damit sich
 nur die Trainingsdaten unterscheiden und der Vergleich fair bleibt.
 
-Für die Bewertung ``last.pt`` verwenden, nicht ``best.pt``.
+Für die Bewertung ``best.pt`` verwenden, nicht ``last.pt``.
 
 Start:
     uv run python -m lego_scanner.training.train --modell a
@@ -19,7 +19,7 @@ from lego_scanner.paths import DATA_DIR, PROJECT_ROOT
 BASE_MODEL = "yolo26s-cls.pt"
 RUNS_DIR = PROJECT_ROOT / "runs" / "classify"
 
-# Gemeinsame Einstellungen für A, B und C. Nur in Absprache mit der Gruppe ändern.
+# Gemeinsame Einstellungen für aller Modelle. Nur in Absprache mit der Gruppe ändern.
 SETTINGS = {
     "imgsz": 224,
     "epochs": 30,
@@ -31,18 +31,18 @@ SETTINGS = {
 
 
 def train(modell: str, data: Path):
-    """Trainiert den Klassifikator und gibt den Pfad zu last.pt zurück."""
+    """Trainiert den Klassifikator und gibt den Pfad zu best.pt zurück."""
     model = YOLO(BASE_MODEL)
     model.train(
         data=str(data), project=str(RUNS_DIR), name=f"modell_{modell}", **SETTINGS
     )
-    return Path(model.trainer.save_dir) / "weights" / "last.pt"
+    return Path(model.trainer.save_dir) / "weights" / "best.pt"
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Modell A, B oder C trainieren.")
+    parser = argparse.ArgumentParser(description="Modell A, B, C, C-senkrecht oder C-schräg trainieren.")
     parser.add_argument(
-        "--modell", choices=["a", "b", "c"], required=True, help="welcher Datensatz (a, b oder c)"
+        "--modell", choices=["a", "b", "c", "c_senkrecht", "c_schraeg"], required=True, help="welches Modell?"
     )
     args = parser.parse_args()
     data = DATA_DIR / "datasets" / f"modell_{args.modell}" / "classify"

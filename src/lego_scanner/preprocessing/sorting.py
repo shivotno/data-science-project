@@ -8,8 +8,8 @@ from PIL import Image, ImageDraw, ImageOps
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 LABELS_FILE = "labels.csv"
-LABEL_FIELDS = ["file", "part", "color", "brick_id", "view"]
 VIEWS = ["oben", "seite", "unten", "andere"]
+LABEL_FIELDS = ["file", "part", "color", "brick_id", "view", "kamera"]
 UNCLEAR = "_unklar"
 
 
