@@ -222,3 +222,20 @@ def count_sorted(sorted_dir: Path) -> dict[str, int]:
         for d in sorted(sorted_dir.iterdir())
         if d.is_dir()
     }
+
+
+def part_preview(render_dir: Path, sorted_dir: Path, part: str, choices_file: Path, size: int = 160) -> Image.Image | None:
+    from lego_scanner.preprocessing.boxes import load_boxes
+
+    rows = load_labels(sorted_dir)
+    top = pick_photo(sorted_dir, rows, part, "oben", colored_only=True)
+    if top is None:
+        ref = reference_image(render_dir, part, size, prefer=load_preview_choices(choices_file).get(part))
+        if ref is not None:
+            return ref
+        top = pick_photo(sorted_dir, rows, part, "oben") or pick_photo(sorted_dir, rows, part)
+    if top is None:
+        return None
+    b = load_boxes(sorted_dir).get(top["file"])
+    box = (b.x_min, b.y_min, b.x_max, b.y_max) if b else None
+    return photo_thumbnail(sorted_dir / top["file"], size=size, box=box)

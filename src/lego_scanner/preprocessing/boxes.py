@@ -144,3 +144,52 @@ def save_boxes(sorted_dir: Path, boxes: dict[str, Box]) -> None:
                 "status": b.status,
             })
     tmp.replace(path)
+
+
+def suggest_all_boxes(img: Image.Image, existing: list[tuple[float, float, float, float]] | None = None,
+                      work_size: int = 800) -> list[tuple[float, float, float, float]]:
+    work = img.convert("RGB").copy()
+    work.thumbnail((work_size, work_size))
+    rgb = np.asarray(work, dtype=np.float32)
+    light = rgb.mean(axis=2)
+    sat = rgb.max(axis=2) - rgb.min(axis=2)
+    gray = Image.fromarray(light.astype(np.uint8))
+    bg = np.asarray(gray.filter(ImageFilter.GaussianBlur(60)), dtype=np.float32)
+    darker = (bg - light) / np.maximum(bg, 1)
+    edges = np.asarray(gray.filter(ImageFilter.GaussianBlur(1.5)).filter(ImageFilter.FIND_EDGES), dtype=np.float32)
+    sat = sat - np.asarray(Image.fromarray(sat.astype(np.uint8)).filter(ImageFilter.GaussianBlur(60)), dtype=np.float32)
+
+    core = (sat > 35) | (darker > CORE_DARK) | (edges > CORE_EDGE)
+    mask_img = Image.fromarray(core.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(3))
+    mask = np.asarray(mask_img) > 0
+    h, w = mask.shape
+    m = int(0.015 * w)
+    mask[:m] = mask[-m:] = False
+    mask[:, :m] = mask[:, -m:] = False
+
+    found = []
+    for c in _components(mask):
+        if len(c) < 0.0006 * w * h:
+            continue
+        y0, x0 = c.min(axis=0)
+        y1, x1 = c.max(axis=0) + 1
+        if (x1 - x0) * (y1 - y0) > 0.3 * w * h:
+            continue
+        found.append((x0 / w, y0 / h, x1 / w, y1 / h))
+    found.sort(key=lambda b: -(b[2] - b[0]) * (b[3] - b[1]))
+
+    def overlap(a, b):
+        return max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+
+    def area(b):
+        return (b[2] - b[0]) * (b[3] - b[1])
+
+    keep = []
+    for b in found:
+        if any(overlap(b, k) > 0.5 * area(b) for k in keep):
+            continue
+        if any(overlap(b, e) > 0.3 * min(area(b), area(e)) for e in existing or []):
+            continue
+        keep.append(b)
+    pad = 0.004
+    return [(max(0.0, b[0] - pad), max(0.0, b[1] - pad), min(1.0, b[2] + pad), min(1.0, b[3] + pad)) for b in keep]
