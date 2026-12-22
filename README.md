@@ -77,3 +77,19 @@ uv remove paketname
 
 Danach `pyproject.toml` und `uv.lock` zusammen committen.
 Nach einem `git pull` mit geänderter `uv.lock` einmal `uv sync` ausführen.
+
+## Mobile Web-App starten (Prototyp)
+
+Trainierte Gewichte (`.pt`-Datei aus der Cloud oder aus `uv run python -m lego_scanner.training.train --modell c`) unter `models/` ablegen (z. B. `models/last.pt`) oder direkt beim Start mit `--model` angeben. Die App erkennt auch automatisch trainierte Modelle unter `runs/classify/*/weights/`.
+
+```bash
+uv run python app/mobile/server.py
+```
+
+Optional mit explizitem Modellpfad oder eigenem Port:
+
+```bash
+uv run python app/mobile/server.py --model pfad/zu/last.pt --port 8000
+```
+
+Beim Start gibt der Server sowohl die lokale Adresse (`http://localhost:8000`) als auch die WLAN-Adresse für das Handy (`http://<deine-ip>:8000`) aus. Im selben WLAN lässt sich die Adresse direkt im Handy-Browser öffnen; über **„Foto aufnehmen“** startet die Handykamera ohne HTTPS.

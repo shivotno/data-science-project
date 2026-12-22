@@ -136,6 +136,14 @@ uv run python -m lego_scanner.training.evaluate --modell c_schraeg --gewichte ru
 - Ausgabe: Zahl der Testbilder, Top-1, Top-5, Macro-Recall, dazu Top-1/Top-5 getrennt nach `senkrecht` und `schraeg`.
 - In `runs/classify/modell_<x>_test/` liegen die Konfusionsmatrix und `vorhersagen.csv` (eine Zeile pro Testbild: `file, part, kamera, vorhersage, top1_richtig, top5_richtig`). Beide Modelle werden auf denselben Bildern getestet, die Dateien lassen sich also über `file` zusammenführen (McNemar-Test).
 - Das Skript prüft, ob die selbst gezählte Top-1 mit der von Ultralytics übereinstimmt, und bricht sonst ab.
+
+**Zwei Modelle vergleichen (McNemar-Test)** (getrennt nach senkrecht/schräg; Eingabe sind die `vorhersagen.csv` aus `evaluate.py`, zuerst Modell A, dann Modell B):
+
+```bash
+uv run python -m lego_scanner.training.mcnemar pfad/zu/modell_a/vorhersagen.csv pfad/zu/modell_b/vorhersagen.csv
+```
+
+Ausgabe pro Kamerawinkel: Top-1 beider Modelle, b (nur A richtig), c (nur B richtig) und der p-Wert des exakten McNemar-Tests. Unter 0,05 ist der Unterschied signifikant. Die Namen in der Ausgabe sind standardmäßig C-senkrecht (A) und C-schraeg (B), änderbar mit `--name-a` und `--name-b`.
  
 **Code:**
  
@@ -151,6 +159,7 @@ uv run python -m lego_scanner.training.evaluate --modell c_schraeg --gewichte ru
 | `app/sortier_tool.py` | Oberfläche Sortieren |
 | `app/pages/Boxen_markieren.py` | Oberfläche Boxen |
 | `app/vorschaubilder.csv` | Pro Teil ein von Hand gewähltes Render, das den Stein von oben zeigt (Beispielbild im Tool, falls es kein eigenes Foto „oben“ gibt) |
+| `src/lego_scanner/training/mcnemar.py` | McNemar-Test: zwei Modelle Bild für Bild vergleichen, getrennt nach Kamerawinkel |
  
 ## Einsatz von KI
  
