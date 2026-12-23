@@ -131,7 +131,7 @@ def write_yaml(root: Path) -> None:
         f"# Stufe 1: Steine finden (eine Klasse)\n"
         f"path: {root.resolve()}\n"
         f"train: images/train\n"
-        f"val: images/test  # kein eigener Validierungsdatensatz: nicht auf test optimieren\n"
+        f"val: images/val\n"
         f"test: images/test\n"
         f"names:\n  0: lego\n"
     )
@@ -246,6 +246,7 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
     for model, (train, test) in plan.items():
         write_detect(model / "detect", "train", train)
         write_detect(model / "detect", "test", test)
+        write_detect(model / "detect", "val", real_val)
         write_yaml(model / "detect")
         write_classify_labels(model / "classify/train", train)
         write_classify_labels(model / "classify/val", real_val)
