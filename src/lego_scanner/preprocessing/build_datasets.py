@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from lego_scanner.preprocessing import group_boxes as gb
 
 from PIL import Image
 
@@ -124,6 +125,20 @@ def write_detect(root: Path, split: str, samples: list[Sample]) -> None:
         label = root / "labels" / split / Path(s.rel).with_suffix(".txt")
         label.parent.mkdir(parents=True, exist_ok=True)
         label.write_text(f"0 {(x0 + x1) / 2:.6f} {(y0 + y1) / 2:.6f} {x1 - x0:.6f} {y1 - y0:.6f}\n")
+
+def write_group_test(root: Path, group_dir: Path) -> None:
+    boxes = gb.load_boxes(group_dir)
+    done = gb.load_done(group_dir)
+    for d in done:
+        zeilen = []
+        for b in boxes[d]:
+            x0, y0, x1, y1 = b["x_min"], b["y_min"], b["x_max"], b["y_max"]
+            zeilen.append(f"0 {(x0 + x1) / 2:.6f} {(y0 + y1) / 2:.6f} {x1 - x0:.6f} {y1 - y0:.6f}\n")
+        
+        label = root / "labels" / "test" / Path(d).with_suffix(".txt")
+        label.parent.mkdir(parents=True, exist_ok=True)
+        label.write_text("".join(zeilen))
+        link(group_dir / d, root / "images" / "test" / d)
 
 
 def write_yaml(root: Path) -> None:
