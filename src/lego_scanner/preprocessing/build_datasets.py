@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from lego_scanner.preprocessing import group_boxes as gb
 
 from PIL import Image
 
@@ -125,13 +126,27 @@ def write_detect(root: Path, split: str, samples: list[Sample]) -> None:
         label.parent.mkdir(parents=True, exist_ok=True)
         label.write_text(f"0 {(x0 + x1) / 2:.6f} {(y0 + y1) / 2:.6f} {x1 - x0:.6f} {y1 - y0:.6f}\n")
 
+def write_group_test(root: Path, group_dir: Path) -> None:
+    boxes = gb.load_boxes(group_dir)
+    done = gb.load_done(group_dir)
+    for d in done:
+        zeilen = []
+        for b in boxes[d]:
+            x0, y0, x1, y1 = b["x_min"], b["y_min"], b["x_max"], b["y_max"]
+            zeilen.append(f"0 {(x0 + x1) / 2:.6f} {(y0 + y1) / 2:.6f} {x1 - x0:.6f} {y1 - y0:.6f}\n")
+        
+        label = root / "labels" / "test" / Path(d).with_suffix(".txt")
+        label.parent.mkdir(parents=True, exist_ok=True)
+        label.write_text("".join(zeilen))
+        link(group_dir / d, root / "images" / "test" / d)
+
 
 def write_yaml(root: Path) -> None:
     (root / "data.yaml").write_text(
         f"# Stufe 1: Steine finden (eine Klasse)\n"
         f"path: {root.resolve()}\n"
         f"train: images/train\n"
-        f"val: images/test  # kein eigener Validierungsdatensatz: nicht auf test optimieren\n"
+        f"val: images/val\n"
         f"test: images/test\n"
         f"names:\n  0: lego\n"
     )
@@ -184,7 +199,7 @@ def balance_kamera(
     return ergebnis
 
 
-def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_size: int) -> None:
+def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_size: int, group_dir: Path) -> None:
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} ist nicht leer. Bitte einen neuen Zielordner angeben oder den alten umbenennen.")
 
@@ -245,7 +260,8 @@ def build(render_dir: Path, real_split: Path, boxes_dir: Path, out: Path, crop_s
     }
     for model, (train, test) in plan.items():
         write_detect(model / "detect", "train", train)
-        write_detect(model / "detect", "test", test)
+        write_group_test(model / "detect", group_dir)
+        write_detect(model / "detect", "val", real_val)
         write_yaml(model / "detect")
         write_classify_labels(model / "classify/train", train)
         write_classify_labels(model / "classify/val", real_val)
@@ -273,8 +289,9 @@ def main() -> None:
     parser.add_argument("--boxes", type=Path, default=Path("data/real_small/sorted"), help="Ordner mit boxes.csv")
     parser.add_argument("--out", type=Path, default=Path("data/datasets"), help="Zielordner")
     parser.add_argument("--crop-size", type=int, default=224, help="Kantenlänge der Ausschnitte in Pixeln")
+    parser.add_argument("--gruppen", type=Path, default=Path("data/real_small/gruppen"), help="Gruppenfotos")
     args = parser.parse_args()
-    build(args.renders, args.real, args.boxes, args.out, args.crop_size)
+    build(args.renders, args.real, args.boxes, args.out, args.crop_size, args.gruppen)
 
 
 if __name__ == "__main__":

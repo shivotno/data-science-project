@@ -3,7 +3,7 @@
 ## Was wir bisher gemacht haben
  
 1. **Modellwahl:** YOLO26 s, zweistufig: erst Steine finden (Detektor), dann Teil bestimmen (Klassifikator)
-2. **Echte Fotos sortiert:** 400 Fotos von 155 Steinen, 17 Teile, mit dem Sortier-Tool. Pro Stein oben/unten oder oben/Seite/unten, alle mit Farbe. Zusätzlich 22 Gruppenfotos mit vielen Steinen (noch ohne Boxen).
+2. **Echte Fotos sortiert:** 400 Fotos von 155 Steinen, 17 Teile, mit dem Sortier-Tool. Pro Stein oben/unten oder oben/Seite/unten, alle mit Farbe. Zusätzlich Gruppenfotos mit vielen Steinen (aktueller Stand unter 11.).
 3. **Namen angeglichen** an Rebrickable und die Renders:
    - Farben: dark_gray → dark_bluish_gray, light_gray → light_bluish_gray, brown → reddish_brown
    - Teile: 4073 (durchsichtige runde 1×1-Platten, geschlossene Noppe) mit 6141 zusammengelegt
@@ -33,7 +33,7 @@
       | C-senkrecht | nur senkrechte Aufnahmen: 17 007 Renders + 233 echte Fotos | 96 echte Fotos | 282 echte Fotos |
       | C-schraeg | gleich viele Bilder pro Teil und Quelle (Render/echt), davon höchstens 50 % schräg: 8 500 + 8 507 Renders, 138 + 95 echte Fotos | dieselben 96 | dieselben 282 |
 
-    - Bewertet wird `best.pt` (beste Epoche auf val). `evaluate.py` gibt Top-1/Top-5 zusätzlich getrennt nach Kamera aus und speichert pro Testbild die Vorhersage in `vorhersagen.csv` (Grundlage für den McNemar-Test).
+    - Bewertet wird `best.pt` (beste Epoche auf val). `evaluate_classifier.py` gibt Top-1/Top-5 zusätzlich getrennt nach Kamera aus und speichert pro Testbild die Vorhersage in `vorhersagen.csv` (Grundlage für den McNemar-Test).
     - Ergebnis auf dem Testset (`best.pt`, senkrecht/schräg = Top-1 auf diesen Fotos):
 
       | Modell | senkrecht (128) | schräg (154) | Top-1 Accuracy | Top-5 Accuracy |
@@ -43,6 +43,20 @@
       | C, alle Daten (61 028) | 85,2 % | 95,5 % | 90,8 % | 99,6 % |
 
       C mit allen Daten gehört nicht zum Vergleich (mehr Bilder), es ist der Stand für die App.
+11. **Detektor, Probelauf** (Stufe 1, Issue #38, Stand 23.12., noch nicht fertig):
+    - Ziel: auf einem Foto alle Steine finden, je eine Box pro Stein. Eine Klasse („lego“), das Teil bestimmt danach der Klassifikator.
+    - Training mit den vorhandenen Bildern aus C-schraeg (17 240, auf jedem genau **ein** Stein), Validierung auf 96 echten Einzelfotos, Test auf Gruppenfotos. Von 24 Gruppenfotos sind bisher 2 vollständig markiert (28 Steine).
+    - Zwei Läufe mit je 10 Epochen, einziger Unterschied ist das Mosaik (Ultralytics setzt im Training vier Bilder zu einem zusammen). Standardmäßig ist es in den letzten 10 Epochen aus, im ersten Lauf also die ganze Zeit. Mit `close_mosaic=0` bleibt es an.
+    - Ergebnis auf den Gruppenfotos (`best.pt`):
+
+      | Lauf | Precision | Recall | mAP@0.5 | mAP@0.5–0.95 |
+      |---|---|---|---|---|
+      | ohne Mosaik | 77,1 % | 25,0 % | 20,7 % | 20,4 % |
+      | mit Mosaik | 73,4 % | 32,1 % | 31,1 % | 28,2 % |
+
+    - Der Unterschied beim Recall sind 2 von 28 Steinen, also höchstens eine Tendenz.
+    - Auf den Einzelfotos (Validierung) findet derselbe Detektor rund 90 % der Steine. In Gruppen zieht er dagegen oft eine große Box um mehrere Steine, weil er im Training nie Steine dicht nebeneinander gesehen hat.
+    - Nächster Schritt: Trainingsbilder mit mehreren, auch berührenden Steinen (#37) und mehr markierte Gruppenfotos (#36), dann neu trainieren und auswerten.
  
 ## Ordner (`data/`, nicht in Git)
  
@@ -53,7 +67,7 @@ data/
 ├── real/split/{train,test}/     Split der Originalfotos
 ├── real_small/                  dasselbe auf 1600 px (sorted inkl. boxes.csv, split, gruppen)
 └── datasets/modell_{a,b,c,c_senkrecht,c_schraeg}/
-    ├── detect/                  Stufe 1: images/, labels/ (YOLO-Format), data.yaml
+    ├── detect/                  Stufe 1: images/, labels/ (YOLO-Format), data.yaml; test = Gruppenfotos
     └── classify/                Stufe 2: {train,val,test}/<teil>/ ausgeschnittene Steine (224 px)
 ```
  
@@ -139,11 +153,12 @@ uv run python -m lego_scanner.preprocessing.build_datasets
  
 - Gleiche Bilder werden per Hardlink geteilt und belegen kaum zusätzlichen Platz.
 - Den Ordner `data/datasets` nicht in die Cloud hochladen. Jede Person baut ihn selbst, weil in `data.yaml` lokale Pfade stehen.
-- Der Klassifikator nutzt `classify/val` automatisch zur Validierung. Der Detektor (`detect/data.yaml`) zeigt mit `val` noch auf test.
+- Der Klassifikator nutzt `classify/val` automatisch zur Validierung. Der Detektor (`detect/data.yaml`) nutzt dieselben Validierungsfotos als ganze Bilder.
+- Test des Detektors sind die Gruppenfotos aus `data/real_small/gruppen` (änderbar mit `--gruppen`). Übernommen werden nur Fotos, die im Tool als „vollständig markiert“ angehakt sind (`fertig.csv`). Ohne `fertig.csv` hat der Detektor keinen Test, das Skript meldet das nicht.
 - Am Anfang stehen die Bildzahlen pro Kamera für C, C-senkrecht und C-schraeg. C-senkrecht und C-schraeg müssen gleich viele Bilder haben.
 - `--renders` muss auf den Ordner zeigen, in dem die Teile-Ordner liegen. Findet das Skript dort keine `labels.csv`, bricht es ab.
  
-**Trainieren** (`--modell a|b|c|c_senkrecht|c_schraeg`, liest aus `data/datasets/modell_<x>/classify`, Ergebnis in `runs/classify/modell_<x>`):
+**Klassifikator trainieren** (`--modell a|b|c|c_senkrecht|c_schraeg`, liest aus `data/datasets/modell_<x>/classify`, Ergebnis in `runs/classify/modell_<x>`):
  
 ```bash
 uv run python -m lego_scanner.training.train --modell c_schraeg
@@ -151,23 +166,39 @@ uv run python -m lego_scanner.training.train --modell c_schraeg
  
 Existiert der Run-Ordner schon, legt Ultralytics `modell_<x>2` an. Alten Ordner vorher umbenennen.
  
-**Auswerten** (auf dem Testset, mit `best.pt`):
+**Klassifikator auswerten** (auf dem Testset, mit `best.pt`):
  
 ```bash
-uv run python -m lego_scanner.training.evaluate --modell c_schraeg --gewichte runs/classify/modell_c_schraeg/weights/best.pt
+uv run python -m lego_scanner.training.evaluate_classifier --modell c_schraeg --gewichte runs/classify/modell_c_schraeg/weights/best.pt
 ```
  
 - Ausgabe: Zahl der Testbilder, Top-1, Top-5, Macro-Recall, dazu Top-1/Top-5 getrennt nach `senkrecht` und `schraeg`.
 - In `runs/classify/modell_<x>_test/` liegen die Konfusionsmatrix und `vorhersagen.csv` (eine Zeile pro Testbild: `file, part, kamera, vorhersage, top1_richtig, top5_richtig`). Beide Modelle werden auf denselben Bildern getestet, die Dateien lassen sich also über `file` zusammenführen (McNemar-Test).
 - Das Skript prüft, ob die selbst gezählte Top-1 mit der von Ultralytics übereinstimmt, und bricht sonst ab.
 
-**Zwei Modelle vergleichen (McNemar-Test)** (getrennt nach senkrecht/schräg; Eingabe sind die `vorhersagen.csv` aus `evaluate.py`, zuerst Modell A, dann Modell B):
+**Zwei Modelle vergleichen (McNemar-Test)** (getrennt nach senkrecht/schräg; Eingabe sind die `vorhersagen.csv` aus `evaluate_classifier.py`, zuerst Modell A, dann Modell B):
 
 ```bash
 uv run python -m lego_scanner.training.mcnemar pfad/zu/modell_a/vorhersagen.csv pfad/zu/modell_b/vorhersagen.csv
 ```
 
 Ausgabe pro Kamerawinkel: Top-1 beider Modelle, b (nur A richtig), c (nur B richtig) und der p-Wert des exakten McNemar-Tests. Unter 0,05 ist der Unterschied signifikant. Die Namen in der Ausgabe sind standardmäßig C-senkrecht (A) und C-schraeg (B), änderbar mit `--name-a` und `--name-b`.
+
+**Detektor trainieren** (liest `data/datasets/modell_<x>/detect/data.yaml`, Ergebnis in `runs/detect/detektor_<x>`; 10 Epochen mit C-schraeg dauern auf einer RTX 4070 SUPER ca. 25 Minuten):
+
+```bash
+uv run python -m lego_scanner.training.train_detector --modell c_schraeg
+```
+
+**Detektor auswerten** (auf den markierten Gruppenfotos, mit `best.pt`):
+
+```bash
+uv run python -m lego_scanner.training.evaluate_detector --modell c_schraeg --gewichte runs/detect/detektor_c_schraeg/weights/best.pt
+```
+
+- Precision: Anteil der Boxen, die wirklich ein Stein sind. Recall: Anteil der Steine, die gefunden wurden. mAP@0.5 fasst beides zusammen, eine Box zählt ab 50 % Überlappung (IoU) als Treffer.
+- Ultralytics gibt Precision und Recall bei der Konfidenz mit dem besten F1-Wert an.
+- Grafiken und Beispielbilder liegen in `runs/detect/<lauf>_test/`.
  
 **Code:**
  
@@ -177,9 +208,11 @@ Ausgabe pro Kamerawinkel: Top-1 beider Modelle, b (nur A richtig), c (nur B rich
 | `src/lego_scanner/preprocessing/boxes.py` | Box-Vorschlag (Farbe, Helligkeit und Kanten gegenüber dem weißen Papier, ohne Schatten) und `boxes.csv` |
 | `src/lego_scanner/preprocessing/compress.py` | Komprimieren |
 | `src/lego_scanner/preprocessing/split.py` | Train/Test-Split pro Stein |
-| `src/lego_scanner/preprocessing/build_datasets.py` | Ordner für Modell A/B/C, C-senkrecht und C-schraeg, inkl. Validierungssatz pro Stein (`split_val`), Filter und Angleichen nach Kamera (`filter_kamera`, `balance_kamera`) |
+| `src/lego_scanner/preprocessing/build_datasets.py` | Ordner für Modell A/B/C, C-senkrecht und C-schraeg, inkl. Validierungssatz pro Stein (`split_val`), Gruppenfotos als Detektor-Test (`write_group_test`), Filter und Angleichen nach Kamera (`filter_kamera`, `balance_kamera`) |
 | `src/lego_scanner/training/train.py` | Training des Klassifikators, gemeinsame Einstellungen `SETTINGS` (nur in Absprache ändern) |
-| `src/lego_scanner/training/evaluate.py` | Auswertung auf dem Testset, nach Kamera getrennt, `vorhersagen.csv` |
+| `src/lego_scanner/training/evaluate_classifier.py` | Auswertung des Klassifikators auf dem Testset, nach Kamera getrennt, `vorhersagen.csv` |
+| `src/lego_scanner/training/train_detector.py` | Training des Detektors, eigene `SETTINGS` |
+| `src/lego_scanner/training/evaluate_detector.py` | Auswertung des Detektors auf den Gruppenfotos |
 | `app/sortier_tool.py` | Oberfläche Sortieren |
 | `app/pages/Boxen_markieren.py` | Oberfläche Boxen |
 | `src/lego_scanner/preprocessing/group_boxes.py` | Mehrere Boxen pro Gruppenfoto lesen und speichern (`gruppen/boxes.csv`, `fertig.csv`) |
@@ -194,7 +227,7 @@ Wir haben **Claude** (Anthropic, Modell Opus 5.5) über Claude Code in der Claud
  
 **Wofür:**
 - **Beratung:** Modellwahl und Vergleich der YOLO-Varianten, Kompression, Aufbau des fairen A/B/C-Vergleichs (Split pro Stein, gemeinsamer Testdatensatz), Validierungssatz
-- **Code:** Sortier-Tool, Box-Seite mit automatischen Vorschlägen, Kompressions-, Split- und Datensatz-Skripte, Angleichung der Farb- und Teilenamen, Funktion `split_val` für den Validierungssatz. Beim Kamerawinkel-Experiment: Einbau von `filter_kamera` / `balance_kamera` in `build_datasets`, Teile von `vorhersagen()` in `evaluate.py`.
+- **Code:** Sortier-Tool, Box-Seite mit automatischen Vorschlägen, Kompressions-, Split- und Datensatz-Skripte, Angleichung der Farb- und Teilenamen, Funktion `split_val` für den Validierungssatz. Beim Kamerawinkel-Experiment: Einbau von `filter_kamera` / `balance_kamera` in `build_datasets`, Teile von `vorhersagen()` in `evaluate_classifier.py`. Beim Detektor: Anleitung und Vorschläge für einzelne Codezeilen, der Abschnitt in dieser Doku.
 - **Prüfen:** Daten gezählt und abgeglichen (z. B. Teile und Farben in Fotos vs. Renders, Ansichten pro Stein, Kamerawerte und Boxen der neuen Fotos und Renders), Box-Vorschläge an allen Fotos angesehen, alles erst an Kopien getestet.
  
 **Warum:** Damit wir die Werkzeuge rund um die Daten schnell bauen konnten und mehr Zeit für Datenerhebung und Auswertung bleibt.
