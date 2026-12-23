@@ -1,6 +1,6 @@
 """Vergleicht zwei Modelle auf denselben Testbildern mit dem McNemar-Test.
 
-Eingabe sind die beiden vorhersagen.csv aus evaluate.py.
+Eingabe sind die beiden vorhersagen.csv aus evaluate_classifier.py.
 Ausgewertet wird getrennt nach Kamera (senkrecht / schraeg).
 
 b = Bilder, die nur Modell A richtig erkennt

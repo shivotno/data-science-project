@@ -1,19 +1,12 @@
-"""Bewertet einen Trainingslauf eines Modells.
+"""Bewertet den Detektor (Stufe 1) auf den markierten Gruppenfotos.
 
-Gibt die Leistungsmaße aus: Top-1 Accuracy, Top-5 Accuracy und
-Macro-Recall, zusätzlich Top-1/Top-5 getrennt nach Kamerawinkel
-(senkrecht/schräg). Die Konfusionsmatrix speichert Ultralytics als
-Grafik im Ergebnisordner, die Vorhersage pro Testbild steht in
-vorhersagen.csv im selben Ordner (Grundlage für den McNemar-Test).
+Gibt Precision, Recall, mAP@0.5 und mAP@0.5-0.95 aus. Grafiken und
+Beispielbilder speichert Ultralytics im Ergebnisordner.
 
 Für den Vergleich best.pt bewerten.
 
-Ultralytics überspringt Testbilder von Teilen, die das Modell nicht kennt.
-Deshalb wird die Zahl der bewerteten Testbilder mit ausgegeben. Sie muss
-bei allen Modellen gleich sein, sonst sind die Ergebnisse nicht vergleichbar.
-
 Start:
-    uv run python -m lego_scanner.training.evaluate --modell a --gewichte pfad/zu/best.pt
+    uv run python -m lego_scanner.training.evaluate_detector --modell c_schraeg --gewichte pfad/zu/best.pt
 """
 
 import argparse

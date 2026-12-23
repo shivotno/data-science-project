@@ -13,7 +13,7 @@ Deshalb wird die Zahl der bewerteten Testbilder mit ausgegeben. Sie muss
 bei allen Modellen gleich sein, sonst sind die Ergebnisse nicht vergleichbar.
 
 Start:
-    uv run python -m lego_scanner.training.evaluate --modell a --gewichte pfad/zu/best.pt
+    uv run python -m lego_scanner.training.evaluate_classifier --modell a --gewichte pfad/zu/best.pt
 """
 
 import argparse
